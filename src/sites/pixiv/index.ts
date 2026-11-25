@@ -32,9 +32,11 @@ import { ReactiveValue } from '@/lib/reactiveValue.svelte';
 import { clientSetting } from '@/lib/store/clientSetting.svelte';
 import { legacyConfig } from '@/lib/store/legacyConfig';
 import { createHomeRecommendBtn } from './observerCB/createHomeRecommendBtn';
+import { PixivPreview } from './preview';
 
 export class Pixiv extends SiteInject {
   private firstObserverCbRunFlag = true;
+  private preview?: PixivPreview;
   protected useBatchDownload = this.app.initBatchDownloader({
     async avatar(url: string) {
       let userId: string;
@@ -298,6 +300,9 @@ export class Pixiv extends SiteInject {
 
     this.downloadArtwork = this.downloadArtwork.bind(this);
 
+    this.preview = new PixivPreview();
+    this.preview.start();
+
     new MutationObserver((records) => {
       const addedElements: HTMLElement[] = records.flatMap((record) => {
         if (!record.addedNodes.length) return [];
@@ -519,7 +524,29 @@ export class Pixiv extends SiteInject {
       page?: string;
       unlistedId?: string;
     };
-    const pageNum = page !== undefined ? +page : undefined;
+
+    return this.downloadArtworkById(id, {
+      page: page !== undefined ? +page : undefined,
+      unlistedId,
+      onProgress: (progress: number) => {
+        if (progress > 0) {
+          btn.setProgress(progress);
+        } else {
+          btn.setStatus(ThumbnailBtnStatus.Loading);
+        }
+      }
+    });
+  }
+
+  protected async downloadArtworkById(
+    id: string,
+    option: {
+      page?: number;
+      unlistedId?: string;
+      onProgress?: (progress: number) => void;
+    } = {}
+  ) {
+    const { page: pageNum, unlistedId, onProgress } = option;
 
     const tagLang = siteFeature.tagLocale ?? PixivTagLocale.JAPANESE;
 
@@ -539,7 +566,7 @@ export class Pixiv extends SiteInject {
             siteFeature.privateBookmarkIfR18 && tags.includes('R-18')
               ? BookmarkRestrict.private
               : BookmarkRestrict.public;
-          addBookmark(id, token, { btn, tags: addedTags, restrict });
+          addBookmark(id, token, { tags: addedTags, restrict });
         }
 
         if (!likeData && shouldLikeIllust) {
@@ -552,17 +579,7 @@ export class Pixiv extends SiteInject {
       pixivMeta = await pixivParser.parse(unlistedId, { tagLang, type: 'unlisted' });
     }
 
-    const downloadConfigs = this.getDownloadConfig(
-      pixivMeta,
-      (progress: number) => {
-        if (progress > 0) {
-          btn.setProgress(progress);
-        } else {
-          btn.setStatus(ThumbnailBtnStatus.Loading);
-        }
-      },
-      pageNum
-    );
+    const downloadConfigs = this.getDownloadConfig(pixivMeta, onProgress, pageNum);
 
     await downloader.download(downloadConfigs, { priority: 1 });
 
@@ -576,8 +593,8 @@ export class Pixiv extends SiteInject {
       tags
     };
 
-    if (page !== undefined) {
-      historyData.page = Number(page);
+    if (pageNum !== undefined) {
+      historyData.page = Number(pageNum);
     }
 
     if (unlistedId) {

@@ -48,6 +48,40 @@
       }
     },
 
+    "quality": {
+      "title": "下载画质",
+      "label": {
+        "quality": "图片画质"
+      },
+      "options": {
+        "quality_tips": "应用于预览和下载。原图为最高画质，低画质可减少加载流量和时间。",
+        "original": "原图（最高）",
+        "regular": "1200px",
+        "small": "540px",
+        "thumb": "250px",
+        "ugoira_tips": "该设置同时应用于预览和下载；动图转换始终使用原始文件。"
+      }
+    },
+
+    "preview": {
+      "title": "预览",
+      "label": {
+        "preview": "预览选项"
+      },
+      "options": {
+        "enable_preview": "鼠标悬停预览作品",
+        "enable_anime_preview": "预览动图",
+        "preview_original": "预览时显示原图（Ctrl+点击切换）",
+        "preview_delay": "延迟显示预览图（毫秒）",
+        "preview_delay_tips": "数值为 0 时立即显示",
+        "preview_by_key": "使用 Ctrl 键控制预览图显示",
+        "preview_by_key_tips": "开启后，鼠标悬停不再自动显示预览图，按 Ctrl 键显示 / 隐藏；延迟设置不生效。",
+        "preview_full_screen": "全屏预览",
+        "scroll_lock_when_preview": "预览时阻止页面滚动",
+        "preview_tips": "多图：点击 / 滚轮切换，Ctrl+点击切换原图，Shift+点击在新标签页打开原图。"
+      }
+    },
+
     "history": {
       "title": "下载历史",
       "label": {
@@ -184,6 +218,12 @@
     },
 
     "failed_downloads": "下载失败"
+  },
+
+  "preview": {
+    "text": {
+      "original": "原图"
+    }
   },
 
   "button": {

@@ -11,8 +11,11 @@ export const enum PixivTagLocale {
 
 export type UgoiraFormat = ConvertFormat | 'zip';
 
+export type PixivDownloadQuality = 'original' | 'regular' | 'small' | 'thumb';
+
 type SiteFeatureState = {
   ugoiraFormat: UgoiraFormat | null;
+  downloadQuality: PixivDownloadQuality;
   mixSeasonalEffect: boolean | null;
   tagLocale: PixivTagLocale | null;
   compressMultiIllusts: boolean | null;
@@ -25,6 +28,7 @@ type SiteFeatureState = {
 
 export const siteFeature = createPersistedStore<SiteFeatureState>('pdl-site-state', {
   ugoiraFormat: null,
+  downloadQuality: 'original',
   mixSeasonalEffect: null,
   tagLocale: null,
   compressMultiIllusts: null,

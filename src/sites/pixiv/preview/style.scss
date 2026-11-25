@@ -1,0 +1,162 @@
+:host {
+  all: initial;
+  position: fixed;
+  z-index: 2147483647;
+  display: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 2px solid #6495ed;
+  border-radius: 20px;
+  background-color: transparent;
+  pointer-events: auto;
+  cursor: default;
+}
+
+.pp-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.pp-image {
+  display: none;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 16px;
+  object-fit: contain;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pp-image.visible {
+  display: block;
+}
+
+.pp-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  align-items: center;
+  justify-content: center;
+}
+
+.pp-spinner {
+  display: block;
+  flex: none;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #6495ed;
+  border-radius: 50%;
+  animation: pp-spin 1s linear infinite;
+}
+
+.pp-loading.spinner-hidden .pp-spinner {
+  display: none;
+}
+
+.pp-progressbar {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  display: none;
+  height: 3px;
+  border-radius: 0;
+  background-color: rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.pp-progressbar-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 0;
+  background-color: #6495ed;
+  transition: width 0.12s linear;
+}
+
+.pp-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  box-sizing: border-box;
+  max-width: 80%;
+  padding: 8px 12px;
+  transform: translate(-50%, -50%);
+  border-radius: 8px;
+  color: #fff;
+  background-color: rgba(0, 0, 0, 0.6);
+  font: 13px / 1.4 system-ui, sans-serif;
+  text-align: center;
+}
+
+.pp-error.visible {
+  display: block;
+}
+
+.pp-pageCount {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: none;
+  align-items: center;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  color: #fff;
+  background-color: rgba(0, 0, 0, 0.32);
+  font: bold 10px / 12px system-ui, sans-serif;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pp-pageCount svg {
+  width: 9px;
+  height: 10px;
+  margin-right: 2px;
+  fill: currentColor;
+}
+
+.pp-page {
+  margin-left: 2px;
+}
+
+.pp-original {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: none;
+  box-sizing: border-box;
+  padding: 3px 7px;
+  border-radius: 10px;
+  color: #fff;
+  background-color: rgba(0, 0, 0, 0.45);
+  font: bold 11px / 14px system-ui, sans-serif;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pp-original.visible {
+  display: block;
+}
+
+@keyframes pp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

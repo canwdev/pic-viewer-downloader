@@ -21,7 +21,7 @@ import type {
   ValidatedArtworkGenerator,
   YieldArtwork
 } from '@/lib/components/Downloader/useBatchDownload.svelte';
-import type { PixivTagLocale } from '@/lib/store/siteFeature.svelte';
+import { siteFeature, type PixivTagLocale } from '@/lib/store/siteFeature.svelte';
 
 interface PixivMetaBase<T extends string | string[]> extends MediaMeta<T> {
   userId: string;
@@ -157,10 +157,15 @@ export const pixivParser: PixivParser = {
     p.innerHTML = unescapeComment;
     const comment = getElementText(p);
 
+    const src =
+      illustType === IllustType.ugoira
+        ? urls.original
+        : (urls[siteFeature.downloadQuality] ?? urls.original);
+
     const meta = {
       id,
-      src: urls.original,
-      extendName: urls.original.slice(-3),
+      src,
+      extendName: src.slice(-3),
       artist: userName,
       title: illustTitle,
       tags: tagsArr,

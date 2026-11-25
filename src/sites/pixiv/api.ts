@@ -4,6 +4,7 @@ import type {
   FollowLatest,
   AllProfile,
   UgoiraMeta,
+  ArtworkPage,
   ArtworkDetail,
   FollowLatestMode,
   UserData,
@@ -34,6 +35,10 @@ class PixivApi extends ApiBase {
 
   getArtworkDetail(illustId: string, lang: PixivTagLocale): Promise<ArtworkDetail> {
     return this.getJSON<ArtworkDetail>(`/ajax/illust/${illustId}?lang=${lang}`);
+  }
+
+  getArtworkPages(illustId: string): Promise<ArtworkPage[]> {
+    return this.getJSON<ArtworkPage[]>(`/ajax/illust/${illustId}/pages`);
   }
 
   getUnlistedArtworkDetail(unlistedId: string, lang: PixivTagLocale): Promise<ArtworkDetail> {

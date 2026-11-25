@@ -125,6 +125,17 @@ export interface UgoiraMeta {
   frames: { file: string; delay: number }[];
 }
 
+export interface ArtworkPage {
+  urls: {
+    thumb_mini: string;
+    small: string;
+    regular: string;
+    original: string;
+  };
+  width: number;
+  height: number;
+}
+
 export interface UserPageWorksItem {
   aiType: number;
   id: string;

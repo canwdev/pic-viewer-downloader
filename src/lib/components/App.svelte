@@ -244,7 +244,7 @@
     <button
       onclick={showSetting}
       type="button"
-      class="btn btn-sm variant-filled fixed bottom-24 rounded-none rounded-s-full opacity-40 hover:opacity-100 right-0 translate-x-[calc(100%-44px)] hover:translate-x-0 delay-100"
+      class="btn btn-sm variant-filled fixed bottom-[196px] rounded-none rounded-s-full opacity-40 hover:opacity-100 right-0 translate-x-[calc(100%-44px)] hover:translate-x-0 delay-100"
     >
       <i class=" text-sm w-6 fill-current">
         {@html cog}

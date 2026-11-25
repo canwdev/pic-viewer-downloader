@@ -294,4 +294,43 @@
       {/if}
     </ul>
   </section>
+
+  {#if env.isPixiv()}
+    <section>
+      <p class={sectionTitle}>{t('setting.quality.title')}</p>
+
+      <ul class={ulClasses}>
+        <li class="!items-start flex-col">
+          <p>{t('setting.quality.options.quality_tips')}</p>
+          <RadioGroup class="mt-2 flex flex-wrap gap-2">
+            <RadioItem
+              name="downloadQuality"
+              class="text-sm"
+              bind:group={siteFeature.downloadQuality}
+              value="original">{t('setting.quality.options.original')}</RadioItem
+            >
+            <RadioItem
+              name="downloadQuality"
+              class="text-sm"
+              bind:group={siteFeature.downloadQuality}
+              value="regular">{t('setting.quality.options.regular')}</RadioItem
+            >
+            <RadioItem
+              name="downloadQuality"
+              class="text-sm"
+              bind:group={siteFeature.downloadQuality}
+              value="small">{t('setting.quality.options.small')}</RadioItem
+            >
+            <RadioItem
+              name="downloadQuality"
+              class="text-sm"
+              bind:group={siteFeature.downloadQuality}
+              value="thumb">{t('setting.quality.options.thumb')}</RadioItem
+            >
+          </RadioGroup>
+          <p class="{descriptionText} mt-2">{t('setting.quality.options.ugoira_tips')}</p>
+        </li>
+      </ul>
+    </section>
+  {/if}
 </div>

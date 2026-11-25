@@ -9,6 +9,7 @@
   import Others from './Panels/Others.svelte';
   import FeedBack from './Panels/FeedBack.svelte';
   import Auth from './Panels/Auth.svelte';
+  import PixivPreview from './Panels/PixivPreview.svelte';
 
   import menuOpen from '@/assets/menu-open.svg?src';
   import menuClose from '@/assets/menu-close.svg?src';
@@ -33,6 +34,11 @@
     {
       name: () => t('setting.ugoira.title'),
       component: UgoiraConvert,
+      show: env.isPixiv()
+    },
+    {
+      name: () => t('setting.preview.title'),
+      component: PixivPreview,
       show: env.isPixiv()
     },
     {

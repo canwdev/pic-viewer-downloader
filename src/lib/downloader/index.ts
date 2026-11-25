@@ -2,6 +2,7 @@ import { GM_xmlhttpRequest } from '$';
 import { logger } from '@/lib/logger';
 import { CancelError, RequestError, TimoutError } from '@/lib/error';
 import { fileSaveAdapters } from './fileSaveAdapters';
+import { getCachedBlob, getPendingBlob } from './resourceCache';
 import PQueue from 'p-queue';
 import {
   selectRootDirHandle,
@@ -52,10 +53,32 @@ class Downloader implements IDownloader {
     return (await selectRootDirHandle()).name;
   }
 
-  #xhr(config: DownloadConfig, signal?: AbortSignal): Promise<XhrResult> {
-    if (signal?.aborted) return Promise.resolve([signal.reason as Error, null]);
+  async #xhr(config: DownloadConfig, signal?: AbortSignal): Promise<XhrResult> {
+    if (signal?.aborted) return [signal.reason as Error, null];
 
     const { src, onProgress, timeout, taskId, headers } = config;
+
+    const cachedBlob = getCachedBlob(src);
+    if (cachedBlob) {
+      logger.info('Use cached resource:', src);
+      onProgress?.(100, config);
+      return [null, cachedBlob];
+    }
+
+    // 预览正在请求同一资源时直接等待它完成，避免重复请求。
+    const pendingBlob = getPendingBlob(src);
+    if (pendingBlob) {
+      try {
+        const blob = await pendingBlob;
+        if (signal?.aborted) return [signal.reason as Error, null];
+
+        logger.info('Use resource from pending preview request:', src);
+        onProgress?.(100, config);
+        return [null, blob];
+      } catch (error) {
+        logger.warn('Pending preview request failed, retry with downloader:', error);
+      }
+    }
 
     return new Promise((resolve) => {
       const abortObj = GM_xmlhttpRequest({

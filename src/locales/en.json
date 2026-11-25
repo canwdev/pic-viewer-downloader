@@ -48,6 +48,40 @@
       }
     },
 
+    "quality": {
+      "title": "Download Quality",
+      "label": {
+        "quality": "Image Quality"
+      },
+      "options": {
+        "quality_tips": "Used for both preview and download. Original is the highest quality; lower quality reduces loading traffic and time.",
+        "original": "Original (highest)",
+        "regular": "1200px",
+        "small": "540px",
+        "thumb": "250px",
+        "ugoira_tips": "This setting applies to both preview and download; ugoira conversion always uses the original file."
+      }
+    },
+
+    "preview": {
+      "title": "Preview",
+      "label": {
+        "preview": "Preview Options"
+      },
+      "options": {
+        "enable_preview": "Preview artwork on hover",
+        "enable_anime_preview": "Preview ugoira",
+        "preview_original": "Display original image when previewing (Ctrl+click to toggle)",
+        "preview_delay": "Preview delay (milliseconds)",
+        "preview_delay_tips": "0 means showing preview immediately",
+        "preview_by_key": "Show preview with Ctrl key",
+        "preview_by_key_tips": "When enabled, hovering no longer shows the preview automatically. Press Ctrl to show / hide it. The delay option is ignored.",
+        "preview_full_screen": "Full screen preview",
+        "scroll_lock_when_preview": "Prevent page scrolling during preview",
+        "preview_tips": "Multiple pages: click / wheel to switch, Ctrl+click to toggle original, Shift+click to open original in a new tab."
+      }
+    },
+
     "history": {
       "title": "History",
       "label": {
@@ -184,6 +218,12 @@
     },
 
     "failed_downloads": "Failed downloads"
+  },
+
+  "preview": {
+    "text": {
+      "original": "Original"
+    }
   },
 
   "button": {
