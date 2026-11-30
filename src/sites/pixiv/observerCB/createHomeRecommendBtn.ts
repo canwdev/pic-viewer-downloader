@@ -25,6 +25,7 @@ export function createHomeRecommendBtn(
     const btn = new ThumbnailButton({
       id,
       type: ThumbnailBtnType.PixivToolbar,
+      enableCustomDownload: true,
       onClick: downloadArtwork
     });
 

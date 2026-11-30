@@ -220,6 +220,16 @@
     "failed_downloads": "Failed downloads"
   },
 
+  "custom_download": {
+    "title": "Custom Download",
+    "tips": "Enter page numbers or ranges, e.g. 1, 3, 1-3, 1-3,5",
+    "placeholder": "e.g. 1-3",
+    "confirm": "Download",
+    "cancel": "Cancel",
+    "invalid": "Invalid page format",
+    "out_of_range": "Page out of range. This artwork has {total} image(s)."
+  },
+
   "preview": {
     "text": {
       "original": "Original"

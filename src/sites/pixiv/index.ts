@@ -527,6 +527,7 @@ export class Pixiv extends SiteInject {
 
     return this.downloadArtworkById(id, {
       page: page !== undefined ? +page : undefined,
+      pages: btn.takeCustomPages(),
       unlistedId,
       onProgress: (progress: number) => {
         if (progress > 0) {
@@ -541,12 +542,15 @@ export class Pixiv extends SiteInject {
   protected async downloadArtworkById(
     id: string,
     option: {
+      /** 0-based 单页索引，用于预览弹窗 / 漫画阅读器等场景 */
       page?: number;
+      /** 1-based 自定义页码，支持多页 */
+      pages?: number[];
       unlistedId?: string;
       onProgress?: (progress: number) => void;
     } = {}
   ) {
-    const { page: pageNum, unlistedId, onProgress } = option;
+    const { page: pageNum, pages, unlistedId, onProgress } = option;
 
     const tagLang = siteFeature.tagLocale ?? PixivTagLocale.JAPANESE;
 
@@ -579,7 +583,60 @@ export class Pixiv extends SiteInject {
       pixivMeta = await pixivParser.parse(unlistedId, { tagLang, type: 'unlisted' });
     }
 
-    const downloadConfigs = this.getDownloadConfig(pixivMeta, onProgress, pageNum);
+    const isUgoira = 'ugoiraMeta' in pixivMeta;
+    const totalPages = isUgoira
+      ? 1
+      : Array.isArray(pixivMeta.src)
+        ? pixivMeta.src.length
+        : 1;
+
+    let selectedPages: number[] | undefined;
+
+    if (pages?.length) {
+      // 动图没有“第几张图”的概念，自定义页码时直接按整个动图处理。
+      if (isUgoira) {
+        selectedPages = [0];
+      } else {
+        selectedPages = Array.from(
+          new Set(pages.filter((page) => page >= 1 && page <= totalPages).map((page) => page - 1))
+        ).sort((a, b) => a - b);
+
+        if (!selectedPages.length) {
+          alert(
+            t('custom_download.out_of_range').replace('{total}', String(totalPages))
+          );
+          throw new Error(`Page out of range. Total pages: ${totalPages}.`);
+        }
+      }
+    }
+
+    let downloadConfigs: DownloadConfig | DownloadConfig[];
+
+    if (selectedPages && selectedPages.length > 1) {
+      const pageProgress = new Map<number, number>();
+      const reportProgress = (page: number, progress: number) => {
+        pageProgress.set(page, progress);
+
+        if (!onProgress) return;
+
+        let total = 0;
+        for (const value of pageProgress.values()) total += value;
+
+        onProgress(total / selectedPages!.length);
+      };
+
+      const configs = selectedPages.flatMap((page) =>
+        ([] as DownloadConfig[]).concat(
+          this.getDownloadConfig(pixivMeta, (progress) => reportProgress(page, progress), page)
+        )
+      );
+
+      downloadConfigs = configs;
+    } else if (selectedPages) {
+      downloadConfigs = this.getDownloadConfig(pixivMeta, onProgress, selectedPages[0]);
+    } else {
+      downloadConfigs = this.getDownloadConfig(pixivMeta, onProgress, pageNum);
+    }
 
     await downloader.download(downloadConfigs, { priority: 1 });
 
@@ -593,14 +650,24 @@ export class Pixiv extends SiteInject {
       tags
     };
 
-    if (pageNum !== undefined) {
-      historyData.page = Number(pageNum);
-    }
-
     if (unlistedId) {
       historyData.unlistedId = unlistedId;
     }
 
-    historyDb.add(historyData);
+    if (selectedPages) {
+      if (selectedPages.length === totalPages) {
+        historyDb.add(historyData);
+      } else {
+        for (const page of selectedPages) {
+          historyDb.add({ ...historyData, page });
+        }
+      }
+    } else {
+      if (pageNum !== undefined) {
+        historyData.page = Number(pageNum);
+      }
+
+      historyDb.add(historyData);
+    }
   }
 }

@@ -173,3 +173,82 @@
     color: #ef4444;
   }
 }
+
+// 自定义页码下载按钮：与主下载按钮共用位置计算，默认放在右侧。
+.pdl-custom {
+  --pdl-custom-gap: 36px;
+
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+
+  margin: 0;
+  padding: 0;
+  height: 32px;
+  width: 32px;
+  top: calc((100% - 32px) * var(--pdl-btn-top-percent) / 100 + var(--pdl-btn-top-px));
+  left: calc(
+    (100% - 32px) * var(--pdl-btn-left-percent) / 100 + var(--pdl-btn-left-px) +
+      var(--pdl-custom-gap)
+  );
+
+  border: none;
+  border-radius: 4px;
+
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: none;
+
+  font-family: system-ui;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: -0.5px;
+
+  color: #262626;
+  background-color: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(4px);
+
+  z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+
+  :host([data-type='pixiv-toolbar']) & {
+    position: relative;
+    top: auto;
+    left: auto;
+    color: inherit;
+    background-color: transparent;
+    z-index: auto;
+    margin-left: 2px;
+  }
+
+  // 个人收藏按钮默认靠右，改放到主按钮左侧，避免超出卡片。
+  :host([data-type='pixiv-my-bookmark']) & {
+    left: calc(
+      (100% - 32px) * var(--pdl-btn-pixiv-bookmark-left-percent) / 100 +
+        var(--pdl-btn-pixiv-bookmark-left-px) - var(--pdl-custom-gap)
+    );
+    top: calc(
+      (100% - 32px) * var(--pdl-btn-pixiv-bookmark-top-percent) / 100 +
+        var(--pdl-btn-pixiv-bookmark-top-px)
+    );
+  }
+
+  :host([data-type='pixiv-history']) & {
+    z-index: auto;
+  }
+
+  :host([data-status]) & {
+    color: #16a34a;
+  }
+
+  :host([data-status='error']) & {
+    color: #ef4444;
+  }
+}

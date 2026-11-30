@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import btnStyle from '@/assets/styles/thumbnailButton.scss?inline';
 import svgGroup from '@/assets/thumbnailButtonIcon.svg?src';
 import type { Unsubscriber } from 'svelte/store';
+import { promptPageRange } from './pageRangeDialog';
 
 const iconTypeMap: Record<string, string> = {
   init: '#pdl-download',
@@ -38,6 +39,8 @@ export interface ThumbnailBtnProp {
   page?: number;
   type?: ThumbnailBtnType;
   shouldObserveDb?: boolean;
+  /** 在下载按钮旁显示自定义页码下载按钮 */
+  enableCustomDownload?: boolean;
   extraData?: Record<string, string> & {
     [K in keyof ThumbnailBtnProp]?: never;
   };
@@ -45,6 +48,7 @@ export interface ThumbnailBtnProp {
 
 export class ThumbnailButton extends HTMLElement {
   private btn?: HTMLButtonElement;
+  private customBtn?: HTMLButtonElement;
   private status: ThumbnailBtnStatus = ThumbnailBtnStatus.Init;
   private mediaId: string;
   private page?: number;
@@ -53,6 +57,8 @@ export class ThumbnailButton extends HTMLElement {
   protected unsubscriber?: Unsubscriber;
   private connectedFlag = false;
   private shouldObserveDb = true;
+  private enableCustomDownload = false;
+  private customPages?: number[];
   private progress = 0;
   private dirty = false;
 
@@ -78,6 +84,8 @@ export class ThumbnailButton extends HTMLElement {
     }
 
     props.shouldObserveDb !== undefined && (this.shouldObserveDb = props.shouldObserveDb);
+    props.enableCustomDownload !== undefined &&
+      (this.enableCustomDownload = props.enableCustomDownload);
 
     if (props.extraData) {
       for (const key in props.extraData) {
@@ -177,9 +185,11 @@ export class ThumbnailButton extends HTMLElement {
     }
 
     if (typeof val === 'string') {
-      this.btn!.setAttribute('disabled', '');
+      this.btn?.setAttribute('disabled', '');
+      this.customBtn?.setAttribute('disabled', '');
     } else {
-      this.btn!.removeAttribute('disabled');
+      this.btn?.removeAttribute('disabled');
+      this.customBtn?.removeAttribute('disabled');
     }
   }
 
@@ -238,7 +248,31 @@ export class ThumbnailButton extends HTMLElement {
         <use xlink:href="${iconTypeMap[this.status]}"></use>
       </svg>
       ${statusIsProgress ? `<span class="show">${this.progress}</span>` : '<span></span>'}
-    </button>`;
+    </button>${
+      this.enableCustomDownload
+        ? '<button class="pdl-custom" title="1-n">1-n</button>'
+        : ''
+    }`;
+  }
+
+  /** 取出本次自定义下载的页码（1-based），普通下载返回 undefined。 */
+  public takeCustomPages() {
+    const pages = this.customPages;
+    this.customPages = undefined;
+    return pages;
+  }
+
+  private async dispatchCustomDownload(evt?: MouseEvent) {
+    evt?.preventDefault();
+    evt?.stopPropagation();
+
+    if (this.hasAttribute('disabled')) return;
+
+    const pages = await promptPageRange();
+    if (!pages) return;
+
+    this.customPages = pages;
+    this.dispatchDownload(evt);
   }
 
   public dispatchDownload(evt?: MouseEvent) {
@@ -296,14 +330,19 @@ export class ThumbnailButton extends HTMLElement {
     this.render();
     this.dirty && (this.dirty = false);
     this.connectedFlag = true;
-    this.btn = this.shadowRoot!.querySelector('button')!;
+    this.btn = this.shadowRoot!.querySelector('button.pdl-thumbnail')!;
     this.btn.addEventListener('click', this.dispatchDownload);
+
+    this.customBtn = this.shadowRoot!.querySelector<HTMLButtonElement>('button.pdl-custom') ?? undefined;
+    this.customBtn?.addEventListener('click', this.dispatchCustomDownload);
+
     this.shouldObserveDb && (this.unsubscriber = this.observeDb());
   }
 
   disconnectedCallback() {
     this.connectedFlag = false;
     this.btn?.removeEventListener('click', this.dispatchDownload);
+    this.customBtn?.removeEventListener('click', this.dispatchCustomDownload);
     this.unsubscriber?.();
   }
 

@@ -36,6 +36,7 @@ export function createThumbnailBtn(
       const btn = new ThumbnailButton({
         id: illustId,
         type,
+        enableCustomDownload: true,
         onClick: downloadArtwork
       });
 

@@ -27,7 +27,8 @@ export class UnlistedArtworkToolbar extends HTMLElement {
 
     const thumbnailButton = new ThumbnailButton({
       ...this.props,
-      type: ThumbnailBtnType.PixivToolbar
+      type: ThumbnailBtnType.PixivToolbar,
+      enableCustomDownload: true
     });
 
     const wrapper = shadowRoot.querySelector<HTMLDivElement>('.button-wrapper')!;
