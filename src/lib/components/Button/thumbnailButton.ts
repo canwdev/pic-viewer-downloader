@@ -41,6 +41,8 @@ export interface ThumbnailBtnProp {
   shouldObserveDb?: boolean;
   /** 在下载按钮旁显示自定义页码下载按钮 */
   enableCustomDownload?: boolean;
+  /** 作品总页数，只有大于 1 时才显示自定义页码按钮 */
+  pageCount?: number;
   extraData?: Record<string, string> & {
     [K in keyof ThumbnailBtnProp]?: never;
   };
@@ -58,6 +60,7 @@ export class ThumbnailButton extends HTMLElement {
   private connectedFlag = false;
   private shouldObserveDb = true;
   private enableCustomDownload = false;
+  private pageCount = 0;
   private customPages?: number[];
   private progress = 0;
   private dirty = false;
@@ -86,6 +89,7 @@ export class ThumbnailButton extends HTMLElement {
     props.shouldObserveDb !== undefined && (this.shouldObserveDb = props.shouldObserveDb);
     props.enableCustomDownload !== undefined &&
       (this.enableCustomDownload = props.enableCustomDownload);
+    this.pageCount = props.pageCount ?? 0;
 
     if (props.extraData) {
       for (const key in props.extraData) {
@@ -250,9 +254,15 @@ export class ThumbnailButton extends HTMLElement {
       ${statusIsProgress ? `<span class="show">${this.progress}</span>` : '<span></span>'}
     </button>${
       this.enableCustomDownload
-        ? '<button class="pdl-custom" title="1-n">1-n</button>'
+        ? `<button class="pdl-custom" title="1-n" ${this.pageCount > 1 ? '' : 'hidden'}>1-n</button>`
         : ''
     }`;
+  }
+
+  /** 更新作品总页数；只有大于 1 时才显示自定义页码按钮。 */
+  public setCustomPageCount(pageCount: number) {
+    this.pageCount = pageCount;
+    this.customBtn && (this.customBtn.hidden = !(this.enableCustomDownload && pageCount > 1));
   }
 
   /** 取出本次自定义下载的页码（1-based），普通下载返回 undefined。 */

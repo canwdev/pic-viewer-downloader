@@ -1,4 +1,5 @@
 import { ThumbnailBtnType, ThumbnailButton } from '@/lib/components/Button/thumbnailButton';
+import { pixivApi } from '@/sites/pixiv/api';
 
 // artworks页作品下载按钮
 export function createToolbarBtn(
@@ -18,4 +19,9 @@ export function createToolbarBtn(
   const pdlBtnWrap = toolbar.lastElementChild!.cloneNode();
   pdlBtnWrap.appendChild(btn);
   toolbar.appendChild(pdlBtnWrap);
+
+  pixivApi
+    .getArtworkPages(id)
+    .then((pages) => btn.setCustomPageCount(pages.length))
+    .catch(() => {});
 }

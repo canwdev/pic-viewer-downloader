@@ -9,6 +9,7 @@ type ToolbarProps = Omit<ThumbnailBtnProp, 'type'>;
 
 export class UnlistedArtworkToolbar extends HTMLElement {
   private props: ToolbarProps;
+  private thumbnailButton?: ThumbnailButton;
 
   constructor(props: ToolbarProps) {
     super();
@@ -33,6 +34,11 @@ export class UnlistedArtworkToolbar extends HTMLElement {
 
     const wrapper = shadowRoot.querySelector<HTMLDivElement>('.button-wrapper')!;
     wrapper.appendChild(thumbnailButton);
+    this.thumbnailButton = thumbnailButton;
+  }
+
+  public setCustomPageCount(pageCount: number) {
+    this.thumbnailButton?.setCustomPageCount(pageCount);
   }
 
   connectedCallback() {

@@ -1,4 +1,5 @@
 import { ThumbnailBtnType, ThumbnailButton } from '@/lib/components/Button/thumbnailButton';
+import { getPageCountFromCard } from '@/sites/pixiv/helpers/getPageCount';
 
 export function createHomeRecommendBtn(
   elements: HTMLElement[],
@@ -26,6 +27,7 @@ export function createHomeRecommendBtn(
       id,
       type: ThumbnailBtnType.PixivToolbar,
       enableCustomDownload: true,
+      pageCount: getPageCountFromCard(workContent),
       onClick: downloadArtwork
     });
 

@@ -2,6 +2,7 @@ import { regexp } from '@/lib/regExp';
 import { getSelfId } from '@/sites/pixiv/helpers/getSelfId';
 import { getIllustId } from '@/sites/pixiv/helpers/getIllustId';
 import { ThumbnailBtnType, ThumbnailButton } from '@/lib/components/Button/thumbnailButton';
+import { getPageCountFromCard } from '@/sites/pixiv/helpers/getPageCount';
 
 export function createThumbnailBtn(
   nodes: HTMLAnchorElement[] | NodeListOf<HTMLAnchorElement> | NodeListOf<HTMLSpanElement>,
@@ -37,6 +38,7 @@ export function createThumbnailBtn(
         id: illustId,
         type,
         enableCustomDownload: true,
+        pageCount: getPageCountFromCard(e),
         onClick: downloadArtwork
       });
 

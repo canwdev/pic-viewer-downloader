@@ -1,5 +1,6 @@
 import type { ThumbnailButton } from '@/lib/components/Button/thumbnailButton';
 import { UnlistedArtworkToolbar } from '@/lib/components/Pixiv/unlistedToolbar';
+import { pixivApi } from '@/sites/pixiv/api';
 
 export function createUnlistedToolbar(
   id: string,
@@ -21,6 +22,11 @@ export function createUnlistedToolbar(
   });
 
   container.appendChild(el);
+
+  pixivApi
+    .getArtworkPages(id)
+    .then((pages) => el.setCustomPageCount(pages.length))
+    .catch(() => {});
 
   // reset show-all button's style
   const showAllBtn = container.querySelector<HTMLButtonElement>(
