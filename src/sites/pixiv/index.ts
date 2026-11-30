@@ -473,13 +473,13 @@ export class Pixiv extends SiteInject {
 
     if ('ugoiraMeta' in meta) {
       if (qualityOption) {
-        return new PixivDownloadConfig(meta).createConvert({
+        return new PixivDownloadConfig(meta).createUgoiraConvert({
           ...option,
           qualityOption
         });
       }
 
-      return new PixivDownloadConfig(meta).createBundle(option);
+      return new PixivDownloadConfig(meta).createUgoiraZip(option);
     }
 
     if (this.isMultiImageMeta(meta)) {

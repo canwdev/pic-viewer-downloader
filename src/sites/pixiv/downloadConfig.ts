@@ -9,6 +9,7 @@ import {
 import { IllustType, type UgoiraMeta } from './types';
 import { converter } from '@/lib/converter';
 import { GM_xmlhttpRequest } from '$';
+import JSZip from 'jszip';
 import { historyDb } from '@/lib/db';
 import type { QualityOption } from '@/lib/converter/adapter';
 
@@ -328,6 +329,136 @@ export class PixivDownloadConfig extends MayBeMultiIllustsConfig {
         filenameConflictAction
       };
     });
+  }
+
+  /**
+   * 直接下载 Pixiv 已经打包好的 ugoira ZIP。
+   * 比逐帧下载再重新压缩快得多；失败时回退到旧的逐帧打包逻辑。
+   */
+  createUgoiraZip(option: PixivOptionBase): DownloadConfig {
+    const {
+      filenameTemplate,
+      directoryTemplate,
+      setProgress,
+      useTranslatedTags,
+      useFileSystemAccessApi,
+      filenameConflictAction
+    } = option;
+
+    const ugoiraMeta = this.ugoiraMeta;
+    if (!ugoiraMeta) throw new Error('No ugoira metadata available.');
+
+    const overwriteData: Partial<TemplateData> = useTranslatedTags
+      ? {
+          tags: this.translatedTags.join('_')
+        }
+      : {};
+
+    const path = this.getSavePath(
+      directoryTemplate,
+      filenameTemplate,
+      'zip',
+      this.getTemplateData({
+        ...overwriteData,
+        page: String(this.src.length)
+      })
+    );
+
+    return {
+      headers: this.getHeaders(),
+      taskId: this.getTaskId(),
+      src: ugoiraMeta.originalSrc || ugoiraMeta.src,
+      path,
+      timeout: this.videoTimeout,
+      onProgress: setProgress,
+      useFileSystemAccessApi,
+      filenameConflictAction,
+      fallback: () => this.createBundle(option)
+    };
+  }
+
+  /**
+   * 先下载一个 ugoira ZIP，再在本地解帧并转换。
+   * 相比下载 N 个帧再等全部完成才转换，网络请求从 N 个降到 1 个。
+   */
+  createUgoiraConvert(option: PixivConvertOption): DownloadConfig {
+    const {
+      filenameTemplate,
+      directoryTemplate,
+      setProgress,
+      qualityOption,
+      useTranslatedTags,
+      useFileSystemAccessApi,
+      filenameConflictAction
+    } = option;
+
+    const ugoiraMeta = this.ugoiraMeta;
+    if (!ugoiraMeta) throw new Error('No ugoira metadata available.');
+
+    const taskId = this.getTaskId();
+    const templateData = this.getTemplateData(
+      useTranslatedTags
+        ? {
+            tags: this.translatedTags.join('_'),
+            page: String(0)
+          }
+        : {
+            page: String(0)
+          }
+    );
+
+    const path = this.getSavePath(
+      directoryTemplate,
+      filenameTemplate,
+      qualityOption.format,
+      templateData
+    );
+
+    return {
+      headers: this.getHeaders(),
+      taskId,
+      src: ugoiraMeta.originalSrc || ugoiraMeta.src,
+      path,
+      timeout: this.videoTimeout,
+      onProgress: setProgress,
+      beforeFileSave: async (zipBlob, _config, signal) => {
+        signal?.throwIfAborted();
+
+        const handleAbort = () => converter.clearFrames(taskId);
+        signal?.addEventListener('abort', handleAbort, { once: true });
+
+        try {
+          const zip = await JSZip.loadAsync(await zipBlob.arrayBuffer());
+
+          for (let index = 0; index < ugoiraMeta.frames.length; index++) {
+            signal?.throwIfAborted();
+
+            const file = zip.file(ugoiraMeta.frames[index].file);
+            if (!file) throw new Error('Ugoira archive is missing frames.');
+
+            converter.addFrame({
+              id: taskId,
+              frame: await file.async('blob'),
+              delay: ugoiraMeta.frames[index].delay,
+              order: index
+            });
+          }
+
+          return await converter.convert({
+            id: taskId,
+            qualityOption,
+            onProgress: setProgress,
+            signal
+          });
+        } finally {
+          signal?.removeEventListener('abort', handleAbort);
+          converter.clearFrames(taskId);
+        }
+      },
+      useFileSystemAccessApi,
+      filenameConflictAction,
+      fallback: () => this.createConvert(option)
+    };
   }
 
   createConvert(option: PixivConvertOption): DownloadConfig[] {

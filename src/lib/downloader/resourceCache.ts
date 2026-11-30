@@ -12,6 +12,8 @@ const cache = new Map<string, CacheEntry>();
 const pending = new Map<string, Promise<Blob>>();
 const progressListeners = new Map<string, Set<(progress: number) => void>>();
 
+const DEFAULT_TIMEOUT = 60_000;
+
 function addProgressListener(url: string, listener: (progress: number) => void) {
   let listeners = progressListeners.get(url);
 
@@ -103,7 +105,8 @@ function createAbortError() {
 function requestBlob(
   url: string,
   onProgress?: (progress: number) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  timeout: number | null = DEFAULT_TIMEOUT
 ): Promise<Blob> {
   if (signal?.aborted) return Promise.reject(createAbortError());
 
@@ -114,7 +117,7 @@ function requestBlob(
       url,
       method: 'GET',
       responseType: 'blob',
-      timeout: 60_000,
+      timeout: timeout ?? undefined,
       headers: {
         referer: 'https://www.pixiv.net'
       },
@@ -185,10 +188,17 @@ function rejectOnAbort<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T>
 
 export async function fetchBlob(
   url: string,
-  option: { cache?: boolean; onProgress?: (progress: number) => void; signal?: AbortSignal } = {}
+  option: {
+    cache?: boolean;
+    onProgress?: (progress: number) => void;
+    signal?: AbortSignal;
+    /** 超时时间，单位毫秒；传 null 表示不限制。默认 60 秒。 */
+    timeout?: number | null;
+  } = {}
 ): Promise<Blob> {
   const { signal } = option;
   const useCache = option.cache ?? true;
+  const timeout = option.timeout === undefined ? DEFAULT_TIMEOUT : option.timeout;
 
   signal?.throwIfAborted();
 
@@ -204,7 +214,12 @@ export async function fetchBlob(
 
   let promise = pending.get(url);
   if (!promise) {
-    promise = requestBlob(url, (progress) => emitProgress(url, progress), signal).finally(() => {
+    promise = requestBlob(
+      url,
+      (progress) => emitProgress(url, progress),
+      signal,
+      timeout
+    ).finally(() => {
       if (pending.get(url) === promise) pending.delete(url);
       progressListeners.delete(url);
     });

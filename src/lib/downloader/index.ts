@@ -37,6 +37,8 @@ export type DownloadConfig = {
    * @default 'uniquify'
    */
   filenameConflictAction?: FilenameConflictAction;
+  /** 直接下载失败时改用的备用下载配置（例如动图 ZIP 失败后回退到逐帧下载）。 */
+  fallback?: () => DownloadConfig | DownloadConfig[] | Promise<DownloadConfig | DownloadConfig[]>;
 } & DownloaderHooks;
 
 interface IDownloader {
@@ -204,10 +206,23 @@ class Downloader implements IDownloader {
     } catch (error) {
       if (error instanceof CancelError) {
         config.onAbort?.(config);
-      } else {
-        config.onError?.(error as Error, config);
+        throw error;
       }
 
+      if (config.fallback && !signal?.aborted) {
+        logger.warn('Download failed, trying fallback config:', error);
+
+        try {
+          const fallback = await config.fallback();
+          await this.download(fallback, { signal, priority });
+          return;
+        } catch (fallbackError) {
+          config.onError?.(fallbackError as Error, config);
+          throw fallbackError;
+        }
+      }
+
+      config.onError?.(error as Error, config);
       throw error;
     }
   }

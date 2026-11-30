@@ -1,46 +1,154 @@
 import JSZip from 'jszip';
+import { logger } from '@/lib/logger';
 import { fetchBlob } from '@/lib/downloader/resourceCache';
 import type { UgoiraMeta } from '../types';
+import { streamStoredZip, UnsupportedZipError } from './zipStream';
 
 export interface UgoiraFrames {
-  frames: HTMLImageElement[];
+  frames: (ImageBitmap | undefined)[];
   delays: number[];
   width: number;
   height: number;
-  urls: string[];
-  blobs: Blob[];
+  blobs: (Blob | undefined)[];
+  complete: boolean;
+}
+
+export interface UgoiraLoadOption {
+  /** 默认使用 meta.src（600x600 zip），开启原图预览时传 meta.originalSrc */
+  source?: string;
+  signal?: AbortSignal;
+  onProgress?: (progress: number) => void;
+  onFirstFrame?: (data: UgoiraFrames) => void;
+  onFrame?: (index: number, data: UgoiraFrames) => void;
 }
 
 const CACHE_SIZE = 3;
+const MAX_CACHE_FRAMES = 256;
 const frameCache = new Map<string, UgoiraFrames>();
 const pendingRequest = new Map<string, Promise<UgoiraFrames>>();
+let cachedFrameCount = 0;
 
-function loadImage(url: string): Promise<HTMLImageElement> {
-  return new Promise<HTMLImageElement>((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error('Failed to decode ugoira frame.'));
-    img.src = url;
-  });
+function createEmptyFrames(meta: UgoiraMeta): UgoiraFrames {
+  return {
+    frames: new Array<ImageBitmap | undefined>(meta.frames.length),
+    delays: meta.frames.map((frame) => Math.max(Number(frame.delay) || 0, 0)),
+    width: 0,
+    height: 0,
+    blobs: new Array<Blob | undefined>(meta.frames.length),
+    complete: false
+  };
+}
+
+function disposeFrames(data: UgoiraFrames) {
+  data.frames.forEach((frame) => frame?.close());
+  data.frames.length = 0;
+  data.blobs.length = 0;
 }
 
 function cacheFrames(id: string, data: UgoiraFrames) {
-  frameCache.set(id, data);
+  // 单个体积过大的动图不进入缓存，避免把正在播放的数据淘汰掉。
+  if (data.frames.length > MAX_CACHE_FRAMES) return;
 
-  while (frameCache.size > CACHE_SIZE) {
+  frameCache.set(id, data);
+  cachedFrameCount += data.frames.length;
+
+  while (frameCache.size > CACHE_SIZE || cachedFrameCount > MAX_CACHE_FRAMES) {
     const [oldestId, oldest] = frameCache.entries().next().value!;
     frameCache.delete(oldestId);
-    oldest.urls.forEach((url) => URL.revokeObjectURL(url));
-    oldest.frames.forEach((frame) => (frame.src = ''));
+    cachedFrameCount -= oldest.frames.length;
+    disposeFrames(oldest);
   }
 }
 
-async function createFrames(
+async function decodeFrame(
+  index: number,
+  blob: Blob,
+  data: UgoiraFrames,
+  option: UgoiraLoadOption,
+  onFirstFrame: () => void
+) {
+  option.signal?.throwIfAborted();
+
+  const bitmap = await createImageBitmap(blob);
+
+  if (option.signal?.aborted) {
+    bitmap.close();
+    option.signal.throwIfAborted();
+  }
+
+  data.frames[index] = bitmap;
+  data.blobs[index] = blob;
+
+  if (!data.width || !data.height) {
+    data.width = bitmap.width;
+    data.height = bitmap.height;
+  }
+
+  if (index === 0) onFirstFrame();
+
+  option.onFrame?.(index, data);
+}
+
+async function createFramesFromStream(
   meta: UgoiraMeta,
-  onProgress?: (progress: number) => void
+  source: string,
+  option: UgoiraLoadOption
 ): Promise<UgoiraFrames> {
-  const zipBlob = await fetchBlob(meta.originalSrc || meta.src, { cache: false, onProgress });
+  const data = createEmptyFrames(meta);
+  const frameIndex = new Map(meta.frames.map((frame, index) => [frame.file, index]));
+  let firstFrameEmitted = false;
+
+  const emitFirstFrame = () => {
+    if (firstFrameEmitted) return;
+
+    firstFrameEmitted = true;
+    option.onFirstFrame?.(data);
+  };
+
+  try {
+    await streamStoredZip({
+      url: source,
+      signal: option.signal,
+      onProgress: option.onProgress,
+      onEntryReady: async (entry, bytes) => {
+        const index = frameIndex.get(entry.name);
+        if (index === undefined) return;
+
+        const blob = new Blob([bytes], { type: meta.mime_type || 'image/png' });
+        await decodeFrame(index, blob, data, option, emitFirstFrame);
+      }
+    });
+  } catch (error) {
+    disposeFrames(data);
+    throw error;
+  }
+
+  // 中央目录顺序不一定等于播放顺序，确保第 0 帧至少被加载过。
+  if (!data.frames[0]) {
+    disposeFrames(data);
+    throw new Error('Ugoira archive is missing the first frame.');
+  }
+
+  data.complete = true;
+  return data;
+}
+
+async function createFramesFromFullZip(
+  meta: UgoiraMeta,
+  source: string,
+  option: UgoiraLoadOption
+): Promise<UgoiraFrames> {
+  const zipBlob = await fetchBlob(source, {
+    cache: false,
+    onProgress: option.onProgress,
+    signal: option.signal,
+    timeout: null
+  });
+
+  option.signal?.throwIfAborted();
+
   const buffer = await zipBlob.arrayBuffer();
+  option.signal?.throwIfAborted();
 
   const zip = await JSZip.loadAsync(buffer);
   const files = meta.frames.map((frame) => zip.file(frame.file));
@@ -49,62 +157,98 @@ async function createFrames(
     throw new Error('Ugoira archive is missing frames.');
   }
 
-  const urls: string[] = [];
-  const frames: HTMLImageElement[] = [];
-  const blobs: Blob[] = [];
+  const data = createEmptyFrames(meta);
+  let firstFrameEmitted = false;
+
+  const emitFirstFrame = () => {
+    if (firstFrameEmitted) return;
+
+    firstFrameEmitted = true;
+    option.onFirstFrame?.(data);
+  };
 
   try {
-    for (const file of files) {
-      const blob = await file!.async('blob');
-      blobs.push(blob);
-      const url = URL.createObjectURL(blob);
-      urls.push(url);
-      frames.push(await loadImage(url));
+    for (let index = 0; index < files.length; index++) {
+      option.signal?.throwIfAborted();
+
+      const blob = await files[index]!.async('blob');
+      await decodeFrame(index, blob, data, option, emitFirstFrame);
     }
   } catch (error) {
-    urls.forEach((url) => URL.revokeObjectURL(url));
+    disposeFrames(data);
     throw error;
   }
 
-  const width = frames[0].naturalWidth;
-  const height = frames[0].naturalHeight;
-
-  if (!width || !height) {
-    urls.forEach((url) => URL.revokeObjectURL(url));
+  if (!data.width || !data.height) {
+    disposeFrames(data);
     throw new Error('Invalid ugoira frame size.');
   }
 
-  return {
-    frames,
-    delays: meta.frames.map((frame) => Math.max(Number(frame.delay) || 0, 0)),
-    width,
-    height,
-    urls,
-    blobs
+  data.complete = true;
+  return data;
+}
+
+async function createFrames(
+  meta: UgoiraMeta,
+  source: string,
+  option: UgoiraLoadOption
+): Promise<UgoiraFrames> {
+  let firstFrameEmitted = false;
+
+  const trackOption: UgoiraLoadOption = {
+    ...option,
+    onFirstFrame(data) {
+      firstFrameEmitted = true;
+      option.onFirstFrame?.(data);
+    }
   };
+
+  try {
+    return await createFramesFromStream(meta, source, trackOption);
+  } catch (error) {
+    option.signal?.throwIfAborted();
+
+    if (error instanceof DOMException && error.name === 'AbortError') throw error;
+
+    // 已经开始播放后不再用整包重新开始，避免画面被替换成另一份数据。
+    if (firstFrameEmitted) throw error;
+
+    logger.warn('Streaming ugoira failed, falling back to full zip.', error);
+
+    if (!(error instanceof UnsupportedZipError)) {
+      logger.info('Streaming error detail:', error);
+    }
+
+    return createFramesFromFullZip(meta, source, trackOption);
+  }
 }
 
 export async function loadUgoiraFrames(
   id: string,
   meta: UgoiraMeta,
-  onProgress?: (progress: number) => void
+  option: UgoiraLoadOption = {}
 ): Promise<UgoiraFrames> {
-  const cached = frameCache.get(id);
+  const source = option.source ?? meta.src;
+  const cacheKey = `${id}|${source}`;
+
+  const cached = frameCache.get(cacheKey);
   if (cached) {
-    onProgress?.(100);
+    option.onProgress?.(100);
+    option.onFirstFrame?.(cached);
     return cached;
   }
 
-  let pending = pendingRequest.get(id);
+  let pending = pendingRequest.get(cacheKey);
   if (!pending) {
-    pending = createFrames(meta, onProgress)
+    pending = createFrames(meta, source, option)
       .then((data) => {
-        cacheFrames(id, data);
+        cacheFrames(cacheKey, data);
+        option.onProgress?.(100);
         return data;
       })
-      .finally(() => pendingRequest.delete(id));
+      .finally(() => pendingRequest.delete(cacheKey));
 
-    pendingRequest.set(id, pending);
+    pendingRequest.set(cacheKey, pending);
   }
 
   return pending;
@@ -116,15 +260,14 @@ export class UgoiraPlayer {
   private readonly context: CanvasRenderingContext2D;
 
   constructor(
-    canvas: HTMLCanvasElement,
+    private readonly canvas: HTMLCanvasElement,
     private readonly data: UgoiraFrames
   ) {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Failed to create canvas context.');
 
     this.context = context;
-    canvas.width = data.width;
-    canvas.height = data.height;
+    this.applySize();
   }
 
   get width() {
@@ -149,8 +292,22 @@ export class UgoiraPlayer {
     }
   }
 
+  private applySize() {
+    const { width, height } = this.data;
+    if (!width || !height) return;
+
+    if (this.canvas.width !== width || this.canvas.height !== height) {
+      this.canvas.width = width;
+      this.canvas.height = height;
+    }
+  }
+
   private schedule() {
-    const delay = this.data.delays[this.index] ?? 0;
+    const frame = this.getFrame();
+    const delay = frame
+      ? Math.max(this.data.delays[this.index] ?? 0, 16)
+      : 50;
+
     this.timer = window.setTimeout(() => {
       this.index = (this.index + 1) % this.data.frames.length;
       this.draw();
@@ -158,29 +315,57 @@ export class UgoiraPlayer {
     }, delay);
   }
 
+  private getFrame(): ImageBitmap | undefined {
+    const { frames } = this.data;
+    if (!frames.length) return;
+
+    const current = frames[this.index];
+    if (current) return current;
+
+    for (let i = this.index - 1; i >= 0; i--) {
+      if (frames[i]) return frames[i];
+    }
+
+    for (let i = this.index + 1; i < frames.length; i++) {
+      if (frames[i]) return frames[i];
+    }
+
+    return undefined;
+  }
+
   private draw() {
-    const { frames, width, height } = this.data;
+    const frame = this.getFrame();
+    if (!frame) return;
+
+    this.applySize();
+
+    const { width, height } = this.data;
     this.context.clearRect(0, 0, width, height);
-    this.context.drawImage(frames[this.index], 0, 0, width, height);
+    this.context.drawImage(frame, 0, 0, width, height);
   }
 }
 
 export function clearUgoiraCache(id?: string) {
   if (id) {
-    const data = frameCache.get(id);
-    if (data) {
-      frameCache.delete(id);
-      data.urls.forEach((url) => URL.revokeObjectURL(url));
-      data.frames.forEach((frame) => (frame.src = ''));
+    const prefix = `${id}|`;
+
+    for (const [key, data] of frameCache) {
+      if (key === id || key.startsWith(prefix)) {
+        frameCache.delete(key);
+        cachedFrameCount -= data.frames.length;
+        disposeFrames(data);
+      }
     }
-    pendingRequest.delete(id);
+
+    for (const key of pendingRequest.keys()) {
+      if (key === id || key.startsWith(prefix)) pendingRequest.delete(key);
+    }
+
     return;
   }
 
-  frameCache.forEach((data) => {
-    data.urls.forEach((url) => URL.revokeObjectURL(url));
-    data.frames.forEach((frame) => (frame.src = ''));
-  });
+  frameCache.forEach(disposeFrames);
   frameCache.clear();
   pendingRequest.clear();
+  cachedFrameCount = 0;
 }

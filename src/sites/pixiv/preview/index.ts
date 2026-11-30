@@ -5,7 +5,7 @@ import { t } from '@/lib/i18n.svelte';
 import { fetchBlob, getCachedBlob, setCachedBlob } from '@/lib/downloader/resourceCache';
 import { pixivApi } from '../api';
 import type { ArtworkPage, UgoiraMeta } from '../types';
-import { loadUgoiraFrames, UgoiraPlayer } from './ugoira';
+import { loadUgoiraFrames, UgoiraPlayer, type UgoiraFrames } from './ugoira';
 import previewStyle from './style.scss?inline';
 
 const PREVIEW_DISTANCE = 30;
@@ -136,11 +136,23 @@ function getArtworkId(link: HTMLAnchorElement): string | null {
   return matched?.[1] ?? null;
 }
 
+function hasUgoiraIndicator(root: ParentNode | null | undefined): boolean {
+  if (!root) return false;
+
+  return !!root.querySelector(
+    [
+      '.ugoku-illust',
+      '[class*="ugoku-illust"]',
+      'pixiv-icon[name="24/Play"]',
+      '[data-testid="ugoira-icon"]',
+      'svg[data-testid="ugoira-icon"]'
+    ].join(',')
+  );
+}
+
 function isUgoiraArtwork(link: HTMLAnchorElement, illustId: string): boolean {
   // 作品卡片的标题链接和缩略图链接同级，需要先找到缩略图链接。
-  const card = link.querySelector('img')
-    ? null
-    : (link.closest('li') ?? link.parentElement?.parentElement);
+  const card = link.closest('li') ?? link.parentElement?.parentElement ?? null;
 
   const thumbnail =
     (card &&
@@ -149,12 +161,12 @@ function isUgoiraArtwork(link: HTMLAnchorElement, illustId: string): boolean {
       )) ||
     link;
 
+  // Pixiv 的 DOM 时有调整，尽量从缩略图、卡片、整个列表项多个层级查找动图标记。
   return (
     !!thumbnail.closest('.ugoku-illust') ||
-    !!thumbnail.querySelector('.ugoku-illust') ||
-    !!thumbnail.querySelector('pixiv-icon[name="24/Play"]') ||
-    !!thumbnail.querySelector('svg[data-testid="ugoira-icon"]') ||
-    !!card?.querySelector('.ugoku-illust')
+    hasUgoiraIndicator(thumbnail) ||
+    hasUgoiraIndicator(link.closest('figure')) ||
+    hasUgoiraIndicator(card)
   );
 }
 
@@ -655,6 +667,13 @@ export class PixivPreview {
       const pages = await getPages(illustId);
       if (!this.isCurrent(token, illustId) || !this.image) return;
 
+      // 卡片 DOM 判断可能失效：pages 里出现 _ugoiraN 时强制按动图处理。
+      if (pages.some((page) => /ugoira\d+/i.test(page.urls.original))) {
+        this.mediaKind = 'ugoira';
+        await this.loadUgoira(illustId, token);
+        return;
+      }
+
       const quality = siteFeature.downloadQuality;
       const qualityUrls = pages.map((page) => getPageUrl(page, quality));
 
@@ -681,6 +700,30 @@ export class PixivPreview {
     }
   }
 
+  private startUgoira(illustId: string, token: number, data: UgoiraFrames) {
+    if (!this.isCurrent(token, illustId) || !this.canvas) return;
+    if (this.player || !data.width || !data.height) return;
+
+    this.naturalWidth = data.width;
+    this.naturalHeight = data.height;
+
+    // 首帧已就绪：先播放，底部进度条继续展示剩余帧的加载进度。
+    this.hideSpinner();
+    // 如果此前误判成普通图片、已经显示过静态占位图，这里要把 img 隐藏掉。
+    this.image?.classList.remove('visible');
+    this.quickPreviewActive = false;
+    this.image?.removeAttribute('src');
+    this.canvas.classList.add('visible');
+    this.canvas.setAttribute('width', String(data.width));
+    this.canvas.setAttribute('height', String(data.height));
+
+    this.player = new UgoiraPlayer(this.canvas, data);
+    this.player.start();
+
+    this.updateBadges();
+    this.position();
+  }
+
   private async loadUgoira(illustId: string, token: number) {
     try {
       const [meta, pages] = await Promise.all([
@@ -689,32 +732,37 @@ export class PixivPreview {
       ]);
       if (!this.isCurrent(token, illustId) || !this.canvas) return;
 
-      const data = await loadUgoiraFrames(illustId, meta, (progress) => {
-        if (this.isCurrent(token, illustId)) this.setLoadingProgress(progress);
+      const frameBaseUrl = pages[0]?.urls.original;
+      const cacheFrame = (index: number, data: UgoiraFrames) => {
+        // 预览默认使用 600x600 ZIP；只有原图预览的帧才能按 original 帧地址缓存给下载复用。
+        if (!this.showOriginal || !frameBaseUrl || !frameBaseUrl.includes('ugoira0')) return;
+
+        const blob = data.blobs[index];
+        if (!blob) return;
+
+        setCachedBlob(frameBaseUrl.replace('ugoira0', 'ugoira' + index), blob);
+      };
+
+      const data = await loadUgoiraFrames(illustId, meta, {
+        source: this.showOriginal ? meta.originalSrc : meta.src,
+        signal: this.loadAbort?.signal,
+        onProgress: (progress) => {
+          if (this.isCurrent(token, illustId)) this.setLoadingProgress(progress);
+        },
+        onFirstFrame: (frames) => this.startUgoira(illustId, token, frames),
+        onFrame: (index, frames) => cacheFrame(index, frames)
       });
+
       if (!this.isCurrent(token, illustId) || !this.canvas) return;
 
       // 缓存从 zip 中解出的每一帧，下载动图时可直接复用，无需重新请求。
-      const frameBaseUrl = pages[0]?.urls.original;
-      if (frameBaseUrl && frameBaseUrl.includes('ugoira0')) {
-        data.blobs.forEach((blob, index) => {
-          setCachedBlob(frameBaseUrl.replace('ugoira0', 'ugoira' + index), blob);
-        });
-      }
+      data.blobs.forEach((_, index) => cacheFrame(index, data));
 
-      this.naturalWidth = data.width;
-      this.naturalHeight = data.height;
+      // 帧缓存命中或并发请求时首帧回调可能不会触发，这里兜底启动。
+      if (!this.player) this.startUgoira(illustId, token, data);
+      if (!this.player) return;
 
-      this.hideSpinner();
-      this.canvas.classList.add('visible');
       this.hideLoading();
-      this.canvas.setAttribute('width', String(data.width));
-      this.canvas.setAttribute('height', String(data.height));
-
-      this.player = new UgoiraPlayer(this.canvas, data);
-      this.player.start();
-
-      this.updateBadges();
       this.position();
     } catch (error) {
       if (!this.isCurrent(token, illustId)) return;
