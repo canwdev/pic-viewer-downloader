@@ -173,7 +173,9 @@ export function promptPageRange(): Promise<number[] | null> {
       if (settled) return;
 
       settled = true;
-      document.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+      shadow.removeEventListener('keydown', onKeyDown as EventListener, true);
+      input.removeEventListener('keydown', onKeyDown);
       closeHost(host);
       resolve(result);
     };
@@ -192,6 +194,8 @@ export function promptPageRange(): Promise<number[] | null> {
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229) return;
+
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
@@ -209,7 +213,11 @@ export function promptPageRange(): Promise<number[] | null> {
     backdrop.addEventListener('click', (event) => {
       if (event.target === backdrop) finish(null);
     });
-    document.addEventListener('keydown', onKeyDown, true);
+    // 同时监听 window 捕获阶段、shadow root 和输入框，确保回车/Esc 始终生效，
+    // 不受页面自身快捷键或事件拦截影响。
+    window.addEventListener('keydown', onKeyDown, true);
+    shadow.addEventListener('keydown', onKeyDown as EventListener, true);
+    input.addEventListener('keydown', onKeyDown);
 
     document.body.appendChild(host);
     requestAnimationFrame(() => input.focus());

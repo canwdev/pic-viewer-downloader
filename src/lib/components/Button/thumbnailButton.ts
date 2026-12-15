@@ -71,6 +71,7 @@ export class ThumbnailButton extends HTMLElement {
   constructor(props: ThumbnailBtnProp) {
     super();
     this.dispatchDownload = this.dispatchDownload.bind(this);
+    this.dispatchCustomDownload = this.dispatchCustomDownload.bind(this);
     this.onClick = props.onClick;
 
     // modifying `dataset` triggers `attributeChangedCallback`, so we should assign private value before dataset.
@@ -282,7 +283,7 @@ export class ThumbnailButton extends HTMLElement {
     if (!pages) return;
 
     this.customPages = pages;
-    this.dispatchDownload(evt);
+    this.dispatchDownload();
   }
 
   public dispatchDownload(evt?: MouseEvent) {
