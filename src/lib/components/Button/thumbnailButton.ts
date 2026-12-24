@@ -4,6 +4,8 @@ import btnStyle from '@/assets/styles/thumbnailButton.scss?inline';
 import svgGroup from '@/assets/thumbnailButtonIcon.svg?src';
 import type { Unsubscriber } from 'svelte/store';
 import { promptPageRange } from './pageRangeDialog';
+import { t } from '@/lib/i18n.svelte';
+import { env } from '@/lib/env';
 
 const iconTypeMap: Record<string, string> = {
   init: '#pdl-download',
@@ -62,6 +64,7 @@ export class ThumbnailButton extends HTMLElement {
   private enableCustomDownload = false;
   private pageCount = 0;
   private customPages?: number[];
+  private firstFrameOnly = false;
   private progress = 0;
   private dirty = false;
 
@@ -72,6 +75,7 @@ export class ThumbnailButton extends HTMLElement {
     super();
     this.dispatchDownload = this.dispatchDownload.bind(this);
     this.dispatchCustomDownload = this.dispatchCustomDownload.bind(this);
+    this.dispatchFirstFrameDownload = this.dispatchFirstFrameDownload.bind(this);
     this.onClick = props.onClick;
 
     // modifying `dataset` triggers `attributeChangedCallback`, so we should assign private value before dataset.
@@ -247,8 +251,10 @@ export class ThumbnailButton extends HTMLElement {
 
     const statusIsProgress = this.status === ThumbnailBtnStatus.Progress;
 
+    const titleAttr = env.isPixiv() ? ` title="${t('custom_download.first_frame_tips')}"` : '';
+
     shadowRoot ??= this.attachShadow({ mode: 'open' });
-    shadowRoot.innerHTML = `<style>${btnStyle}</style>${svgGroup}<button class="pdl-thumbnail" ${this.hasAttribute('disabled') ? 'disabled' : ''}>
+    shadowRoot.innerHTML = `<style>${btnStyle}</style>${svgGroup}<button class="pdl-thumbnail"${titleAttr} ${this.hasAttribute('disabled') ? 'disabled' : ''}>
       <svg xmlns="http://www.w3.org/2000/svg" class="pdl-icon" ${statusIsProgress ? `style="stroke-dashoffset: ${this.clacProgressRadial(this.progress)};"` : ''}>
         <use xlink:href="${iconTypeMap[this.status]}"></use>
       </svg>
@@ -273,6 +279,13 @@ export class ThumbnailButton extends HTMLElement {
     return pages;
   }
 
+  /** 取出本次是否只下载第一帧静态图，普通下载返回 false。 */
+  public takeFirstFrameOnly() {
+    const firstFrameOnly = this.firstFrameOnly;
+    this.firstFrameOnly = false;
+    return firstFrameOnly;
+  }
+
   private async dispatchCustomDownload(evt?: MouseEvent) {
     evt?.preventDefault();
     evt?.stopPropagation();
@@ -286,9 +299,24 @@ export class ThumbnailButton extends HTMLElement {
     this.dispatchDownload();
   }
 
+  private dispatchFirstFrameDownload(evt?: MouseEvent) {
+    if (!env.isPixiv()) return;
+
+    evt?.preventDefault();
+    evt?.stopPropagation();
+
+    if (this.hasAttribute('disabled')) return;
+
+    this.firstFrameOnly = true;
+    this.dispatchDownload();
+  }
+
   public dispatchDownload(evt?: MouseEvent) {
     evt?.preventDefault();
     evt?.stopPropagation();
+
+    const firstFrameOnly = this.firstFrameOnly;
+    const previousStatus = this.status;
 
     this.setAttribute('disabled', '');
     this.setStatus(ThumbnailBtnStatus.Loading);
@@ -300,7 +328,7 @@ export class ThumbnailButton extends HTMLElement {
       .then(
         () => {
           if (id === this.#downloadingId && page === this.#downloadingPage) {
-            this.setStatus(ThumbnailBtnStatus.Complete);
+            this.setStatus(firstFrameOnly ? previousStatus : ThumbnailBtnStatus.Complete);
             this.removeAttribute('disabled');
           }
         },
@@ -314,6 +342,7 @@ export class ThumbnailButton extends HTMLElement {
         }
       )
       .finally(() => {
+        this.firstFrameOnly = false;
         id === this.#downloadingId && (this.#downloadingId = null);
         page === this.#downloadingPage && (this.#downloadingPage = null);
       });
@@ -343,8 +372,10 @@ export class ThumbnailButton extends HTMLElement {
     this.connectedFlag = true;
     this.btn = this.shadowRoot!.querySelector('button.pdl-thumbnail')!;
     this.btn.addEventListener('click', this.dispatchDownload);
+    this.btn.addEventListener('contextmenu', this.dispatchFirstFrameDownload);
 
-    this.customBtn = this.shadowRoot!.querySelector<HTMLButtonElement>('button.pdl-custom') ?? undefined;
+    this.customBtn =
+      this.shadowRoot!.querySelector<HTMLButtonElement>('button.pdl-custom') ?? undefined;
     this.customBtn?.addEventListener('click', this.dispatchCustomDownload);
 
     this.shouldObserveDb && (this.unsubscriber = this.observeDb());
@@ -353,6 +384,7 @@ export class ThumbnailButton extends HTMLElement {
   disconnectedCallback() {
     this.connectedFlag = false;
     this.btn?.removeEventListener('click', this.dispatchDownload);
+    this.btn?.removeEventListener('contextmenu', this.dispatchFirstFrameDownload);
     this.customBtn?.removeEventListener('click', this.dispatchCustomDownload);
     this.unsubscriber?.();
   }

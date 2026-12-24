@@ -528,6 +528,7 @@ export class Pixiv extends SiteInject {
     return this.downloadArtworkById(id, {
       page: page !== undefined ? +page : undefined,
       pages: btn.takeCustomPages(),
+      firstFrameOnly: btn.takeFirstFrameOnly(),
       unlistedId,
       onProgress: (progress: number) => {
         if (progress > 0) {
@@ -546,11 +547,13 @@ export class Pixiv extends SiteInject {
       page?: number;
       /** 1-based 自定义页码，支持多页 */
       pages?: number[];
+      /** 只下载动图的第一帧静态图 */
+      firstFrameOnly?: boolean;
       unlistedId?: string;
       onProgress?: (progress: number) => void;
     } = {}
   ) {
-    const { page: pageNum, pages, unlistedId, onProgress } = option;
+    const { page: pageNum, pages, firstFrameOnly, unlistedId, onProgress } = option;
 
     const tagLang = siteFeature.tagLocale ?? PixivTagLocale.JAPANESE;
 
@@ -584,15 +587,26 @@ export class Pixiv extends SiteInject {
     }
 
     const isUgoira = 'ugoiraMeta' in pixivMeta;
-    const totalPages = isUgoira
-      ? 1
-      : Array.isArray(pixivMeta.src)
-        ? pixivMeta.src.length
-        : 1;
+
+    if (firstFrameOnly && isUgoira) {
+      const downloadConfig = new PixivDownloadConfig(pixivMeta).createFirstFrame({
+        ...downloadSetting,
+        useTranslatedTags: !!tagLang && tagLang !== PixivTagLocale.JAPANESE,
+        setProgress: onProgress
+      });
+
+      await downloader.download(downloadConfig, { priority: 1 });
+      return;
+    }
+
+    const totalPages = isUgoira ? 1 : Array.isArray(pixivMeta.src) ? pixivMeta.src.length : 1;
 
     let selectedPages: number[] | undefined;
 
-    if (pages?.length) {
+    if (firstFrameOnly) {
+      // 非动图右键只下载第一张。
+      selectedPages = [0];
+    } else if (pages?.length) {
       // 动图没有“第几张图”的概念，自定义页码时直接按整个动图处理。
       if (isUgoira) {
         selectedPages = [0];
@@ -602,9 +616,7 @@ export class Pixiv extends SiteInject {
         ).sort((a, b) => a - b);
 
         if (!selectedPages.length) {
-          alert(
-            t('custom_download.out_of_range').replace('{total}', String(totalPages))
-          );
+          alert(t('custom_download.out_of_range').replace('{total}', String(totalPages)));
           throw new Error(`Page out of range. Total pages: ${totalPages}.`);
         }
       }

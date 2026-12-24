@@ -378,6 +378,45 @@ export class PixivDownloadConfig extends MayBeMultiIllustsConfig {
   }
 
   /**
+   * 只下载动图的第一帧，作为静态图片保存。
+   */
+  createFirstFrame(option: PixivOptionBase): DownloadConfig {
+    const ugoiraMeta = this.ugoiraMeta;
+    if (!ugoiraMeta) throw new Error('No ugoira metadata available.');
+
+    const {
+      filenameTemplate,
+      directoryTemplate,
+      setProgress,
+      useTranslatedTags,
+      useFileSystemAccessApi,
+      filenameConflictAction
+    } = option;
+
+    const templateData = this.getTemplateData(
+      useTranslatedTags
+        ? {
+            tags: this.translatedTags.join('_'),
+            page: String(0)
+          }
+        : {
+            page: String(0)
+          }
+    );
+
+    return {
+      headers: this.getHeaders(),
+      taskId: this.getTaskId(),
+      src: this.getSrc(0),
+      path: this.getSavePath(directoryTemplate, filenameTemplate, this.getExt(0), templateData),
+      timeout: this.getDownloadTimeout(0),
+      onProgress: setProgress,
+      useFileSystemAccessApi,
+      filenameConflictAction
+    };
+  }
+
+  /**
    * 先下载一个 ugoira ZIP，再在本地解帧并转换。
    * 相比下载 N 个帧再等全部完成才转换，网络请求从 N 个降到 1 个。
    */

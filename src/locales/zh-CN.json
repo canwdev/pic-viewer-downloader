@@ -227,7 +227,8 @@
     "confirm": "下载",
     "cancel": "取消",
     "invalid": "页码格式不正确",
-    "out_of_range": "页码超出范围，作品共 {total} 张"
+    "out_of_range": "页码超出范围，作品共 {total} 张",
+    "first_frame_tips": "左键下载，右键下载第一张（动图为第一帧静态图）"
   },
 
   "preview": {

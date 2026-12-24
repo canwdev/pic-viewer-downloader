@@ -227,7 +227,8 @@
     "confirm": "Download",
     "cancel": "Cancel",
     "invalid": "Invalid page format",
-    "out_of_range": "Page out of range. This artwork has {total} image(s)."
+    "out_of_range": "Page out of range. This artwork has {total} image(s).",
+    "first_frame_tips": "Left click to download, right click to download the first image (first frame for ugoira)"
   },
 
   "preview": {
