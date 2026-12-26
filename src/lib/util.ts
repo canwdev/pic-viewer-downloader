@@ -31,12 +31,6 @@ export function unescapeHtml(str: string): string {
   return el.innerText;
 }
 
-export function stringToFragment(string: string): DocumentFragment {
-  const renderer = document.createElement('template');
-  renderer.innerHTML = string;
-  return renderer.content;
-}
-
 export function generateCsv(sheetData: string[][]): Blob {
   const sheetStr = sheetData
     .map((row) => {
@@ -50,12 +44,6 @@ export function generateCsv(sheetData: string[][]): Blob {
   return new Blob(['\ufeff' + sheetStr], { type: 'text/csv' });
 }
 
-export function evalScript(script: string) {
-  const el = document.createElement('script');
-  el.text = script;
-  document.head.appendChild(el).parentNode!.removeChild(el);
-}
-
 export function readBlobAsDataUrl(blob: Blob): Promise<string> {
   return new Promise<string>((resolve) => {
     const reader = new FileReader();
@@ -64,17 +52,6 @@ export function readBlobAsDataUrl(blob: Blob): Promise<string> {
     };
     reader.readAsDataURL(blob);
   });
-}
-
-export async function addStyleToShadow(shadowRoot: ShadowRoot) {
-  if (import.meta.env.DEV) {
-    const modalStyle = (await import('./components/app.tailwind.css?inline')).default;
-    const style = new CSSStyleSheet();
-    style.replaceSync(modalStyle);
-    shadowRoot.adoptedStyleSheets = [style];
-  } else {
-    shadowRoot.adoptedStyleSheets = [(window as any)._pdlShadowStyle];
-  }
 }
 
 export function getElementText(el: HTMLElement): string {
@@ -153,17 +130,6 @@ export function aDownload(blob: Blob, filename: string) {
   URL.revokeObjectURL(el.href);
 }
 
-export function intersect(a: unknown[], b: unknown[]): unknown[] {
-  const set = new Set(a);
-  const result: unknown[] = [];
-
-  b.forEach((item) => {
-    set.has(item) && result.push(item);
-  });
-
-  return result;
-}
-
 export function isPlainObject(val: unknown): boolean {
   if (typeof val !== 'object') return false;
 
@@ -181,37 +147,4 @@ export function isPlainObject(val: unknown): boolean {
     valConstructor instanceof valConstructor &&
     Function.prototype.toString.call(valConstructor) === Function.prototype.toString.call(Object)
   );
-}
-
-export function waitDom<T extends Element = Element>(
-  selector: string,
-  timeout = 3000
-): Promise<T | null> {
-  const el = document.querySelector<T>(selector);
-  if (el) {
-    return Promise.resolve(el);
-  }
-
-  return new Promise<T | null>((resolve) => {
-    // eslint-disable-next-line prefer-const
-    let timer: ReturnType<typeof setTimeout>;
-
-    const observer = new MutationObserver(() => {
-      const el = document.querySelector<T>(selector);
-      if (el) {
-        resolve(el);
-        observer.disconnect();
-        if (timer) {
-          clearTimeout(timer);
-        }
-      }
-    });
-
-    observer.observe(document, { childList: true, subtree: true });
-
-    timer = setTimeout(() => {
-      resolve(null);
-      observer.disconnect();
-    }, timeout);
-  });
 }

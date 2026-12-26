@@ -3,7 +3,7 @@ import {
   ThumbnailButton,
   type ThumbnailBtnProp
 } from '../Button/thumbnailButton';
-import toolbarStyle from '@/assets/styles/unlistedToolbar.scss?inline';
+import toolbarStyle from '@/assets/styles/unlistedToolbar.css?inline';
 
 type ToolbarProps = Omit<ThumbnailBtnProp, 'type'>;
 

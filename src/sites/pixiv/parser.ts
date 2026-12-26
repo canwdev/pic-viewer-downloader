@@ -20,8 +20,8 @@ import { logger } from '@/lib/logger';
 import type {
   ValidatedArtworkGenerator,
   YieldArtwork
-} from '@/lib/components/Downloader/useBatchDownload.svelte';
-import { siteFeature, type PixivTagLocale } from '@/lib/store/siteFeature.svelte';
+} from '@/lib/components/Downloader/useBatchDownload';
+import { siteFeature, type PixivTagLocale } from '@/lib/store/siteFeature';
 
 interface PixivMetaBase<T extends string | string[]> extends MediaMeta<T> {
   userId: string;

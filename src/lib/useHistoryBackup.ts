@@ -1,42 +1,40 @@
 import { historyDb, type HistoryImportObject } from '@/lib/db';
 import { aDownload } from '@/lib/util';
 
-function readHistoryFile(
-  type: 'application/json',
-  file: File
-): Promise<Array<HistoryImportObject>> {
-  return new Promise((resolve) => {
-    if (file.type !== type) throw new Error('Invalid file');
-    const reader = new FileReader();
-    reader.readAsText(file);
-    reader.onload = (readEvt) => {
-      const text = readEvt.target?.result;
-      if (typeof text !== 'string') throw new Error('Invalid file');
+async function importJSON(file: File) {
+  if (!file.type.includes('json') && !file.name.toLowerCase().endsWith('.json')) {
+    throw new Error('Invalid file');
+  }
 
-      const history = JSON.parse(text);
-      if (!(history instanceof Array)) throw new Error('Invalid file');
-      resolve(history);
-    };
-  });
+  const text = await file.text();
+  const history = JSON.parse(text) as unknown;
+  if (!Array.isArray(history)) throw new Error('Invalid file');
+
+  return historyDb.import(history as HistoryImportObject[]);
 }
 
-function importJSON(file: File) {
-  return readHistoryFile('application/json', file).then((data) => historyDb.import(data));
+function exportFileName(ext: string) {
+  const now = new Intl.DateTimeFormat('sv-SE', {
+    dateStyle: 'short',
+    timeStyle: 'medium'
+  })
+    .format(new Date())
+    .replaceAll(' ', '_')
+    .replaceAll(':', '-');
+
+  return `Pixiv Downloader_${location.hostname}_${now}.${ext}`;
 }
 
 function exportAsJSON() {
   return historyDb.getAll().then((datas) => {
-    const str = JSON.stringify(datas);
-    const blob = new Blob([str], { type: 'application/json' });
-    const filename = `Pixiv Downloader_${location.hostname}_${new Date().toLocaleString()}.json`;
-    aDownload(blob, filename);
+    const blob = new Blob([JSON.stringify(datas)], { type: 'application/json' });
+    aDownload(blob, exportFileName('json'));
   });
 }
 
 function exportAsCSV() {
   return historyDb.generateCsv().then((csv) => {
-    const filename = `Pixiv Downloader_${location.hostname}_${new Date().toLocaleString()}.csv`;
-    aDownload(csv, filename);
+    aDownload(csv, exportFileName('csv'));
   });
 }
 

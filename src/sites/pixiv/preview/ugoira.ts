@@ -133,6 +133,72 @@ async function createFramesFromStream(
   return data;
 }
 
+export async function extractUgoiraFrameBlobs(
+  meta: UgoiraMeta,
+  zipBlob: Blob,
+  signal?: AbortSignal
+): Promise<{ blobs: Blob[]; delays: number[] }> {
+  signal?.throwIfAborted();
+
+  const buffer = await zipBlob.arrayBuffer();
+  signal?.throwIfAborted();
+
+  const zip = await JSZip.loadAsync(buffer);
+  const files = meta.frames.map((frame) => zip.file(frame.file));
+
+  if (!files.length || files.some((file) => !file)) {
+    throw new Error('Ugoira archive is missing frames.');
+  }
+
+  const blobs: Blob[] = [];
+  for (let index = 0; index < files.length; index++) {
+    signal?.throwIfAborted();
+    blobs.push(await files[index]!.async('blob'));
+  }
+
+  signal?.throwIfAborted();
+
+  return {
+    blobs,
+    delays: meta.frames.map((frame) => Math.max(Number(frame.delay) || 0, 0))
+  };
+}
+
+export async function createUgoiraFramesFromZipBlob(
+  meta: UgoiraMeta,
+  zipBlob: Blob,
+  option: UgoiraLoadOption = {}
+): Promise<UgoiraFrames> {
+  const { blobs } = await extractUgoiraFrameBlobs(meta, zipBlob, option.signal);
+  const data = createEmptyFrames(meta);
+  let firstFrameEmitted = false;
+
+  const emitFirstFrame = () => {
+    if (firstFrameEmitted) return;
+
+    firstFrameEmitted = true;
+    option.onFirstFrame?.(data);
+  };
+
+  try {
+    for (let index = 0; index < blobs.length; index++) {
+      option.signal?.throwIfAborted();
+      await decodeFrame(index, blobs[index], data, option, emitFirstFrame);
+    }
+  } catch (error) {
+    disposeFrames(data);
+    throw error;
+  }
+
+  if (!data.width || !data.height) {
+    disposeFrames(data);
+    throw new Error('Invalid ugoira frame size.');
+  }
+
+  data.complete = true;
+  return data;
+}
+
 async function createFramesFromFullZip(
   meta: UgoiraMeta,
   source: string,
@@ -147,45 +213,7 @@ async function createFramesFromFullZip(
 
   option.signal?.throwIfAborted();
 
-  const buffer = await zipBlob.arrayBuffer();
-  option.signal?.throwIfAborted();
-
-  const zip = await JSZip.loadAsync(buffer);
-  const files = meta.frames.map((frame) => zip.file(frame.file));
-
-  if (!files.length || files.some((file) => !file)) {
-    throw new Error('Ugoira archive is missing frames.');
-  }
-
-  const data = createEmptyFrames(meta);
-  let firstFrameEmitted = false;
-
-  const emitFirstFrame = () => {
-    if (firstFrameEmitted) return;
-
-    firstFrameEmitted = true;
-    option.onFirstFrame?.(data);
-  };
-
-  try {
-    for (let index = 0; index < files.length; index++) {
-      option.signal?.throwIfAborted();
-
-      const blob = await files[index]!.async('blob');
-      await decodeFrame(index, blob, data, option, emitFirstFrame);
-    }
-  } catch (error) {
-    disposeFrames(data);
-    throw error;
-  }
-
-  if (!data.width || !data.height) {
-    disposeFrames(data);
-    throw new Error('Invalid ugoira frame size.');
-  }
-
-  data.complete = true;
-  return data;
+  return createUgoiraFramesFromZipBlob(meta, zipBlob, option);
 }
 
 async function createFrames(
@@ -221,6 +249,10 @@ async function createFrames(
 
     return createFramesFromFullZip(meta, source, trackOption);
   }
+}
+
+export function getCachedUgoiraFrames(id: string, source: string): UgoiraFrames | undefined {
+  return frameCache.get(`${id}|${source}`);
 }
 
 export async function loadUgoiraFrames(

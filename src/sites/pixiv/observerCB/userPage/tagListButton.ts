@@ -1,3 +1,4 @@
+import type { ReactiveValue } from '@/lib/reactiveValue';
 import { TagListButton } from '@/lib/components/Pixiv/tagListButton';
 import type { TagProps } from '@/lib/components/Pixiv/artworkTagButton';
 

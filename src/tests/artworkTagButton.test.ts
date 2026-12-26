@@ -40,17 +40,17 @@ test('should be in the dom', () => {
     handleDownload
   );
   document.body.appendChild(el);
-  expect(el).toBeInTheDocument();
+  expect(el.isConnected).toBe(true);
 });
 
 test('handle `disabled` correctly', () => {
   const btn = el.shadowRoot!.querySelector('button');
 
   el.setAttribute('disabled', '');
-  expect(btn).toBeDisabled();
+  expect(btn?.hasAttribute('disabled')).toBe(true);
 
   el.removeAttribute('disabled');
-  expect(btn).toBeEnabled();
+  expect(btn?.hasAttribute('disabled')).toBe(false);
 });
 
 test('should extract tag props correctly', () => {

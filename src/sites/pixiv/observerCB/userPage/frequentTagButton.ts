@@ -1,3 +1,4 @@
+import type { ReactiveValue } from '@/lib/reactiveValue';
 import { ArtworkTagButton, type TagProps } from '@/lib/components/Pixiv/artworkTagButton';
 
 export function createFrequentTagBtn(

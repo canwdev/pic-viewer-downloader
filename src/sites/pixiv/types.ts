@@ -13,11 +13,6 @@ export enum IllustType {
   ugoira
 }
 
-export enum BookmarkRestrict {
-  public = 0,
-  private
-}
-
 export interface UserData {
   userId: string;
   name: string;
@@ -192,15 +187,6 @@ export interface AllProfile {
   };
   externalSiteWorksStatus: Record<string, boolean>;
   request: any;
-}
-
-export interface AddBookmark {
-  last_bookmark_id: string;
-  stacc_status_id: string | null;
-}
-
-export interface LikeIllust {
-  is_liked: boolean;
 }
 
 export interface GlobalData {

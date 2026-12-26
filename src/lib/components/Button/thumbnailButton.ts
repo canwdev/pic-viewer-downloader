@@ -1,18 +1,16 @@
 import { historyDb } from '@/lib/db';
 import { logger } from '@/lib/logger';
-import btnStyle from '@/assets/styles/thumbnailButton.scss?inline';
-import svgGroup from '@/assets/thumbnailButtonIcon.svg?src';
-import type { Unsubscriber } from 'svelte/store';
+import btnStyle from '@/assets/styles/thumbnailButton.css?inline';
 import { promptPageRange } from './pageRangeDialog';
-import { t } from '@/lib/i18n.svelte';
+import { t } from '@/lib/i18n';
 import { env } from '@/lib/env';
 
 const iconTypeMap: Record<string, string> = {
-  init: '#pdl-download',
-  loading: '#pdl-loading',
-  progress: '#pdl-progress',
-  complete: '#pdl-complete',
-  error: '#pdl-error'
+  init: '⬇️',
+  loading: '⏳',
+  progress: '⏳',
+  complete: '✅',
+  error: '❌'
 };
 
 export const enum ThumbnailBtnStatus {
@@ -30,9 +28,6 @@ export const enum ThumbnailBtnType {
   PixivPresentation = 'pixiv-presentation',
   PixivToolbar = 'pixiv-toolbar',
   PixivMangaViewer = 'pixiv-manga-viewer',
-  YandeBrowse = 'yande-browse',
-  NijieIllust = 'nijie-illust',
-  Rule34VaultPostAction = 'rule34vault-post-action'
 }
 
 export interface ThumbnailBtnProp {
@@ -58,7 +53,7 @@ export class ThumbnailButton extends HTMLElement {
   private page?: number;
   private type?: ThumbnailBtnType;
   private onClick: ThumbnailBtnProp['onClick'];
-  protected unsubscriber?: Unsubscriber;
+  protected unsubscriber?: () => void;
   private connectedFlag = false;
   private shouldObserveDb = true;
   private enableCustomDownload = false;
@@ -240,9 +235,9 @@ export class ThumbnailButton extends HTMLElement {
     }
 
     // update dom
-    const useEl = this.shadowRoot!.querySelector('use')!;
-    useEl.setAttribute('xlink:href', iconTypeMap[status]);
-    useEl.animate([{ opacity: 0.5 }, { opactiy: 1 }], { duration: 200 });
+    const iconEl = this.shadowRoot!.querySelector<HTMLElement>('.pdl-icon');
+    if (iconEl) iconEl.textContent = iconTypeMap[status];
+    iconEl?.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: 200 });
   }
 
   private render() {
@@ -254,14 +249,12 @@ export class ThumbnailButton extends HTMLElement {
     const titleAttr = env.isPixiv() ? ` title="${t('custom_download.first_frame_tips')}"` : '';
 
     shadowRoot ??= this.attachShadow({ mode: 'open' });
-    shadowRoot.innerHTML = `<style>${btnStyle}</style>${svgGroup}<button class="pdl-thumbnail"${titleAttr} ${this.hasAttribute('disabled') ? 'disabled' : ''}>
-      <svg xmlns="http://www.w3.org/2000/svg" class="pdl-icon" ${statusIsProgress ? `style="stroke-dashoffset: ${this.clacProgressRadial(this.progress)};"` : ''}>
-        <use xlink:href="${iconTypeMap[this.status]}"></use>
-      </svg>
-      ${statusIsProgress ? `<span class="show">${this.progress}</span>` : '<span></span>'}
+    shadowRoot.innerHTML = `<style>${btnStyle}</style><button class="pdl-thumbnail"${titleAttr} ${this.hasAttribute('disabled') ? 'disabled' : ''}>
+      <span class="pdl-icon">${iconTypeMap[this.status]}</span>
+      <span class="pdl-progress${statusIsProgress ? ' show' : ''}">${statusIsProgress ? this.progress : ''}</span>
     </button>${
       this.enableCustomDownload
-        ? `<button class="pdl-custom" title="1-n" ${this.pageCount > 1 ? '' : 'hidden'}>1-n</button>`
+        ? `<button class="pdl-custom" title="自定义页码" ${this.pageCount > 1 ? '' : 'hidden'}>🔢</button>`
         : ''
     }`;
   }
@@ -389,13 +382,6 @@ export class ThumbnailButton extends HTMLElement {
     this.unsubscriber?.();
   }
 
-  private clacProgressRadial(progress: number) {
-    const radius = 224;
-    const circumference = 2 * Math.PI * radius;
-    const offset = circumference - (progress / 100) * circumference;
-    return offset;
-  }
-
   public setProgress(progress: number, updateProgressbar = true) {
     if (progress < 0 || progress > 100) throw new RangeError('Value "progress" must between 0-100');
     if (this.mediaId !== this.#downloadingId || this.page !== this.#downloadingPage) return;
@@ -412,15 +398,10 @@ export class ThumbnailButton extends HTMLElement {
     }
 
     // update dom
-    const shadowRoot = this.shadowRoot!;
-    const span = shadowRoot.querySelector('span')!;
+    const span = this.shadowRoot!.querySelector<HTMLSpanElement>('.pdl-progress');
+    if (!span) return;
     span.classList.add('show');
     span.textContent = String(this.progress);
-
-    if (!updateProgressbar) return;
-
-    const svg = shadowRoot.querySelector<SVGElement>('svg.pdl-icon')!;
-    svg.style.strokeDashoffset = String(this.clacProgressRadial(progress));
   }
 
   public removeProgress() {
@@ -432,11 +413,9 @@ export class ThumbnailButton extends HTMLElement {
     }
 
     // update dom
-    const shadowRoot = this.shadowRoot!;
-    const span = shadowRoot.querySelector('span')!;
-    const svg = shadowRoot.querySelector<SVGElement>('svg.pdl-icon')!;
+    const span = this.shadowRoot!.querySelector<HTMLSpanElement>('.pdl-progress');
 
-    if (!span.classList.contains('show')) return;
+    if (!span || !span.classList.contains('show')) return;
 
     span.classList.remove('show');
     span.addEventListener(
@@ -446,7 +425,6 @@ export class ThumbnailButton extends HTMLElement {
       },
       { once: true }
     );
-    svg.style.removeProperty('stroke-dashoffset');
   }
 
   public setStatus(newStatus: ThumbnailBtnStatus) {

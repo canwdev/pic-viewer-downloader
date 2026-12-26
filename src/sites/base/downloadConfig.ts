@@ -1,18 +1,15 @@
-import { type DownloadConfig, type DownloaderHooks } from '@/lib/downloader';
-import type { BooruMeta, MediaMeta } from '@/sites/base/parser';
+import type { DownloadConfig } from '@/lib/downloader';
+import type { MediaMeta } from '@/sites/base/parser';
 import { replaceInvalidChar, unescapeHtml } from '@/lib/util';
 import dayjs from 'dayjs';
 import { regexp } from '@/lib/regExp';
-import { compressor } from '@/lib/compressor';
-import type { DownloadSettingState } from '@/lib/store/downloadSetting.svelte';
+import type { DownloadSettingState } from '@/lib/store/downloadSetting';
 
 export const enum SupportedTemplate {
   ID = 'id',
   ARTIST = 'artist',
   ARTISTID = 'artistID',
-  CHARACTER = 'character',
   DATE = 'date',
-  MD5 = 'md5',
   SCORE = 'score',
   TAGS = 'tags',
   TITLE = 'title',
@@ -110,9 +107,7 @@ export abstract class MediaDownloadConfig<T extends string | string[] = string> 
     const re = new RegExp(
       `{(${SupportedTemplate.ARTIST}|` +
         `${SupportedTemplate.ARTISTID}|` +
-        `${SupportedTemplate.CHARACTER}|` +
         `${SupportedTemplate.ID}|` +
-        `${SupportedTemplate.MD5}|` +
         `${SupportedTemplate.PAGE}|` +
         `${SupportedTemplate.SCORE}|` +
         `${SupportedTemplate.TAGS}|` +
@@ -136,7 +131,6 @@ export abstract class MediaDownloadConfig<T extends string | string[] = string> 
       dateRe,
       (match, _templateName: SupportedTemplate.DATE, _formatMatch: string, formatValue: string) => {
         if (!data.date) return match;
-        // formatValue has already been normalized in downloadSetting store
         const format = formatValue || 'YYYY-MM-DD';
         const date = data.date;
 
@@ -166,120 +160,4 @@ export abstract class MediaDownloadConfig<T extends string | string[] = string> 
 
 export interface IndexOption extends OptionBase {
   index: number;
-}
-export abstract class MayBeMultiIllustsConfig extends MediaDownloadConfig<string | string[]> {
-  protected handleBeforeSaveCb: DownloaderHooks['beforeFileSave'] | undefined = undefined;
-  protected handleErrorCb: DownloaderHooks['onError'] | undefined = undefined;
-  protected handleAbortCb: DownloaderHooks['onAbort'] | undefined = undefined;
-
-  protected filenames: string[] | undefined = undefined;
-
-  protected handleBundleFactory(filenames: string[]) {
-    this.filenames ??= filenames;
-
-    return (this.handleBeforeSaveCb ??= async (
-      imgBlob: Blob,
-      config: DownloadConfig,
-      signal?: AbortSignal
-    ): Promise<Blob | void> => {
-      signal?.throwIfAborted();
-
-      const { taskId, src } = config;
-      const index = (this.src as string[]).indexOf(src);
-      if (index === -1) throw new Error('No src matches.');
-
-      compressor.add(taskId, this.filenames![index], imgBlob);
-
-      if (compressor.fileCount(taskId) !== filenames.length) return;
-
-      const zipData = await compressor.bundle(taskId, this.getZipComment());
-
-      signal?.throwIfAborted();
-
-      compressor.remove(taskId);
-
-      return zipData;
-    });
-  }
-
-  protected handleBundleErrorFactory() {
-    return (this.handleErrorCb ??= () => {
-      compressor.remove(this.getTaskId());
-    });
-  }
-
-  protected handleBundleAbortFactory() {
-    return (this.handleAbortCb ??= () => {
-      compressor.remove(this.getTaskId());
-    });
-  }
-
-  protected abstract getZipComment(): string | undefined;
-
-  abstract create(option: OptionBase | IndexOption): DownloadConfig;
-
-  abstract createMulti(option: OptionBase): DownloadConfig[];
-
-  abstract createBundle(option: OptionBase): DownloadConfig[];
-}
-
-export class BooruDownloadConfig extends MediaDownloadConfig {
-  protected character: string;
-  protected score: number;
-
-  constructor(meta: BooruMeta) {
-    super(meta);
-    this.character = meta.character;
-    this.score = meta.score;
-  }
-
-  static get supportedTemplate(): Partial<TemplateData> {
-    return {
-      [SupportedTemplate.ID]: '{id}',
-      [SupportedTemplate.ARTIST]: '{artist}',
-      [SupportedTemplate.CHARACTER]: '{character}',
-      [SupportedTemplate.DATE]: '{date}, {date(YYYY-MM-DD)}',
-      [SupportedTemplate.MD5]: '{md5}',
-      [SupportedTemplate.SCORE]: '{score}'
-    };
-  }
-
-  protected getTemplateData(): Partial<TemplateData> {
-    return {
-      id: this.id,
-      artist: this.artist,
-      character: this.character,
-      date: this.createDate,
-      md5: this.title,
-      title: this.title,
-      score: String(this.score)
-    };
-  }
-
-  create(option: OptionBase): DownloadConfig {
-    const {
-      filenameTemplate,
-      filenameConflictAction,
-      directoryTemplate,
-      useFileSystemAccessApi,
-      setProgress,
-      headers
-    } = option;
-
-    return {
-      headers,
-      taskId: this.getTaskId(),
-      src: this.getSrc(),
-      path: this.getSavePath(
-        directoryTemplate,
-        filenameTemplate,
-        this.getExt(),
-        this.getTemplateData()
-      ),
-      timeout: this.getDownloadTimeout(),
-      onProgress: setProgress,
-      useFileSystemAccessApi,
-      filenameConflictAction
-    };
-  }
 }

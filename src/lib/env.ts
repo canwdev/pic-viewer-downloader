@@ -20,25 +20,12 @@ export const env = {
     );
   },
 
-  // firefox使用tampermonkey，downloadmod为默认时也支持子目录，但GM_info显示为原生的“native”，而“原生”不支持子目录
   isSupportSubpath() {
     return this.isBrowserDownloadMode();
   },
 
   isBrowserDownloadMode() {
     return GM_info.downloadMode === 'browser';
-  },
-
-  isConflictActionEnable() {
-    return (
-      this.isTampermonkey() &&
-      parseFloat(GM_info.version ?? '') >= 4.18 &&
-      this.isBrowserDownloadMode()
-    );
-  },
-
-  isConflictActionPromptEnable() {
-    return !this.isFirefox() && this.isConflictActionEnable();
   },
 
   isFileSystemAccessAvaliable() {
@@ -48,23 +35,7 @@ export const env = {
     );
   },
 
-  videoFrameSupported() {
-    return typeof unsafeWindow.VideoFrame === 'function';
-  },
-
   isPixiv() {
     return location.hostname === 'www.pixiv.net';
-  },
-
-  isYande() {
-    return location.hostname === 'yande.re';
-  },
-
-  isRule34() {
-    return location.hostname === 'rule34.xxx';
-  },
-
-  isNijie() {
-    return location.hostname === 'nijie.info';
   }
 };

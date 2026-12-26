@@ -1,12 +1,12 @@
 import { logger } from '@/lib/logger';
-import { previewSetting } from '@/lib/store/previewSetting.svelte';
-import { siteFeature, type PixivDownloadQuality } from '@/lib/store/siteFeature.svelte';
-import { t } from '@/lib/i18n.svelte';
+import { previewSetting } from '@/lib/store/previewSetting';
+import { siteFeature, type PixivDownloadQuality } from '@/lib/store/siteFeature';
+import { t } from '@/lib/i18n';
 import { fetchBlob, getCachedBlob, setCachedBlob } from '@/lib/downloader/resourceCache';
 import { pixivApi } from '../api';
 import type { ArtworkPage, UgoiraMeta } from '../types';
 import { loadUgoiraFrames, UgoiraPlayer, type UgoiraFrames } from './ugoira';
-import previewStyle from './style.scss?inline';
+import previewStyle from './style.css?inline';
 
 const PREVIEW_DISTANCE = 30;
 const PREVIEW_SIZE = 48;

@@ -1,18 +1,8 @@
-import { toStore, type Unsubscriber } from 'svelte/store';
 import { ThumbnailButton, ThumbnailBtnType, type ThumbnailBtnProp } from './thumbnailButton';
-import wrapperStyle from '@/assets/styles/artworkButton.scss?inline';
-import { BtnAlignX, BtnAlignY, buttonPosition } from '@/lib/store/buttonPosition.svelte';
+import wrapperStyle from '@/assets/styles/artworkButton.css?inline';
 
 type ArtworkButtonProps = Omit<ThumbnailBtnProp, 'type'> & {
-  site?:
-    | 'pixiv'
-    | 'nijie'
-    | 'gelbooru'
-    | 'moebooru_image'
-    | 'native_video'
-    | 'vjs_video'
-    | 'fluid_video'
-    | 'sankaku_video';
+  site?: 'pixiv';
 };
 
 export class ArtworkButton extends HTMLElement {
@@ -20,8 +10,6 @@ export class ArtworkButton extends HTMLElement {
 
   #stickyContainer?: HTMLDivElement;
   #thumbnailButton?: ThumbnailButton;
-
-  #unsubscribers: Unsubscriber[] = [];
 
   constructor(props: ArtworkButtonProps) {
     super();
@@ -39,7 +27,7 @@ export class ArtworkButton extends HTMLElement {
     const btnProps = { ...this.props };
     const site = btnProps.site;
 
-    shadowRoot.innerHTML = `<style>${wrapperStyle}</style><div class="button-wrapper${site ? ' ' + site : ''}"></div>`;
+    shadowRoot.innerHTML = `<style>${wrapperStyle}</style><div class="button-wrapper rtl${site ? ' ' + site : ''}"></div>`;
 
     delete btnProps.site;
     const thumbnailButton = new ThumbnailButton({
@@ -58,36 +46,6 @@ export class ArtworkButton extends HTMLElement {
 
   connectedCallback() {
     this.render();
-
-    const unsubscribeX = toStore(() => buttonPosition.artworkBtnAlignX).subscribe(
-      (artworkBtnAlignX) => {
-        if (artworkBtnAlignX === BtnAlignX.LEFT) {
-          this.#stickyContainer?.classList.remove('rtl');
-        } else {
-          this.#stickyContainer?.classList.add('rtl');
-        }
-      }
-    );
-
-    const unsbuscribeY = toStore(() => buttonPosition.artworkBtnAlignY).subscribe(
-      (artworkBtnAlignY) => {
-        if (artworkBtnAlignY === BtnAlignY.TOP) {
-          this.#thumbnailButton?.classList.remove('bottom');
-        } else {
-          this.#thumbnailButton?.classList.add('bottom');
-        }
-      }
-    );
-
-    this.#unsubscribers.push(unsubscribeX, unsbuscribeY);
-  }
-
-  disconnectedCallback() {
-    for (const unsubscriber of this.#unsubscribers) {
-      unsubscriber();
-    }
-
-    this.#unsubscribers.length = 0;
   }
 }
 

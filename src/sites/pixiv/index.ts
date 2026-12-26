@@ -1,7 +1,7 @@
 import { SiteInject } from '../base';
 import { historyDb, type HistoryData } from '@/lib/db';
 import { pixivParser, type PixivIllustMeta, type PixivMeta } from './parser';
-import { BookmarkRestrict, IllustType, type BookmarksRest, type Category } from './types';
+import { IllustType, type BookmarksRest, type Category } from './types';
 import { downloader, type DownloadConfig } from '@/lib/downloader';
 import { getSelfId } from './helpers/getSelfId';
 import { regexp } from '@/lib/regExp';
@@ -20,16 +20,11 @@ import { createFrequentTagBtn } from './observerCB/userPage/frequentTagButton';
 import type { TagProps } from '@/lib/components/Pixiv/artworkTagButton';
 import { ThumbnailBtnStatus, ThumbnailButton } from '@/lib/components/Button/thumbnailButton';
 import { PixivDownloadConfig } from './downloadConfig';
-import { addBookmark } from './helpers/addBookmark';
-import { likeIllust } from './helpers/likeIllust';
 import type { TemplateData } from '../base/downloadConfig';
-import { t } from '@/lib/i18n.svelte';
-import { ConvertFormat, type QualityOption } from '@/lib/converter/adapter';
-import { downloadSetting } from '@/lib/store/downloadSetting.svelte';
-import { convertSetting } from '@/lib/store/convertSetting.svelte';
-import { PixivTagLocale, siteFeature, type UgoiraFormat } from '@/lib/store/siteFeature.svelte';
-import { ReactiveValue } from '@/lib/reactiveValue.svelte';
-import { clientSetting } from '@/lib/store/clientSetting.svelte';
+import { t } from '@/lib/i18n';
+import { downloadSetting } from '@/lib/store/downloadSetting';
+import { PixivTagLocale, siteFeature } from '@/lib/store/siteFeature';
+import { clientSetting } from '@/lib/store/clientSetting';
 import { legacyConfig } from '@/lib/store/legacyConfig';
 import { createHomeRecommendBtn } from './observerCB/createHomeRecommendBtn';
 import { PixivPreview } from './preview';
@@ -253,40 +248,11 @@ export class Pixiv extends SiteInject {
       siteFeature.$update((state) => {
         return {
           ...state,
-          ugoiraFormat: legacyConfig.ugoiraFormat ?? 'zip',
-          mixSeasonalEffect: legacyConfig.mixEffect ?? false,
           tagLocale:
-            (legacyConfig.tagLang as PixivTagLocale | undefined) ?? PixivTagLocale.JAPANESE,
-          compressMultiIllusts: legacyConfig.bundleIllusts ?? false,
-          compressManga: legacyConfig.bundleManga ?? false,
-          addBookmark: false,
-          bookmarkWithTags: legacyConfig.addBookmarkWithTags ?? false,
-          privateBookmarkIfR18: legacyConfig.privateR18 ?? false,
-          likeIllustWhenDownloading: legacyConfig.likeIllust ?? false
+            (legacyConfig.tagLang as PixivTagLocale | undefined) ?? PixivTagLocale.JAPANESE
         };
       });
     }
-
-    const themeWatcher = new ReactiveValue<boolean>(
-      () => (document.documentElement.getAttribute('data-theme') as 'default' | 'dark') === 'dark',
-      (update) => {
-        const observer = new MutationObserver((records) => {
-          const isThemeChanged = records.some((record) => record.attributeName === 'data-theme');
-          isThemeChanged && update();
-        });
-        observer.observe(document.documentElement, {
-          attributes: true,
-          childList: false,
-          subtree: false
-        });
-
-        return () => {
-          observer.disconnect();
-        };
-      }
-    );
-
-    clientSetting.setThemeWatcher(themeWatcher);
 
     super();
   }
@@ -416,54 +382,12 @@ export class Pixiv extends SiteInject {
     return Array.isArray(meta.src) && meta.src.length > 1;
   }
 
-  protected getConvertQualityOption(ugoiraFormat: ConvertFormat): QualityOption;
-  protected getConvertQualityOption(ugoiraFormat?: UgoiraFormat | null): QualityOption | void;
-  protected getConvertQualityOption(ugoiraFormat?: UgoiraFormat | null): QualityOption | void {
-    switch (ugoiraFormat) {
-      case ConvertFormat.GIF:
-        return {
-          format: ConvertFormat.GIF,
-          quality: convertSetting.gifQuality
-        };
-      case ConvertFormat.PNG:
-        return {
-          format: ConvertFormat.PNG,
-          cnum: convertSetting.pngColor
-        };
-      case ConvertFormat.WEBM:
-        return {
-          format: ConvertFormat.WEBM,
-          bitrate: convertSetting.webmBitrate
-        };
-      case ConvertFormat.WEBP: {
-        const { losslessWebp: lossless, webpQuality: quality, webpMehtod: method } = convertSetting;
-        return {
-          format: ConvertFormat.WEBP,
-          lossless,
-          quality,
-          method
-        };
-      }
-      case ConvertFormat.MP4:
-        return {
-          format: ConvertFormat.MP4,
-          bitrate: convertSetting.mp4Bitrate
-        };
-      default:
-        return;
-    }
-  }
-
   protected getDownloadConfig(
     meta: PixivMeta,
     setProgress?: (progress: number) => void,
     page?: number
   ): DownloadConfig | DownloadConfig[] {
-    const { compressManga, compressMultiIllusts, mixSeasonalEffect, ugoiraFormat, tagLocale } =
-      siteFeature;
-
-    const defaultFormat = ConvertFormat.MP4;
-    const qualityOption = this.getConvertQualityOption(ugoiraFormat);
+    const { tagLocale } = siteFeature;
 
     const option = {
       ...downloadSetting,
@@ -472,47 +396,18 @@ export class Pixiv extends SiteInject {
     };
 
     if ('ugoiraMeta' in meta) {
-      if (qualityOption) {
-        return new PixivDownloadConfig(meta).createUgoiraConvert({
-          ...option,
-          qualityOption
-        });
-      }
-
-      return new PixivDownloadConfig(meta).createUgoiraZip(option);
+      return new PixivDownloadConfig(meta).createUgoiraMp4(option);
     }
 
     if (this.isMultiImageMeta(meta)) {
       if (page !== undefined) {
-        if (mixSeasonalEffect) {
-          return new PixivDownloadConfig(meta).createSeasonalEffect({
-            ...option,
-            index: page,
-            qualityOption: qualityOption || this.getConvertQualityOption(defaultFormat)
-          });
-        }
-
         return new PixivDownloadConfig(meta).create({
           ...option,
           index: page
         });
       }
 
-      if (
-        (meta.illustType === IllustType.manga && compressManga) ||
-        (meta.illustType === IllustType.illusts && compressMultiIllusts)
-      ) {
-        return new PixivDownloadConfig(meta).createBundle(option);
-      }
-
       return new PixivDownloadConfig(meta).createMulti(option);
-    }
-
-    if (mixSeasonalEffect) {
-      return new PixivDownloadConfig(meta).createSeasonalEffect({
-        ...option,
-        qualityOption: qualityOption || this.getConvertQualityOption(defaultFormat)
-      });
     }
 
     return new PixivDownloadConfig(meta).create(option);
@@ -557,34 +452,9 @@ export class Pixiv extends SiteInject {
 
     const tagLang = siteFeature.tagLocale ?? PixivTagLocale.JAPANESE;
 
-    let pixivMeta: PixivMeta;
-
-    if (!unlistedId) {
-      const shouldAddBookmark = siteFeature.addBookmark;
-      const shouldLikeIllust = siteFeature.likeIllustWhenDownloading;
-
-      if (shouldAddBookmark || shouldLikeIllust) {
-        pixivMeta = await pixivParser.parse(id, { tagLang, type: 'html' });
-        const { bookmarkData, token, tags, likeData } = pixivMeta;
-
-        if (!bookmarkData && shouldAddBookmark) {
-          const addedTags = siteFeature.bookmarkWithTags ? tags : undefined;
-          const restrict =
-            siteFeature.privateBookmarkIfR18 && tags.includes('R-18')
-              ? BookmarkRestrict.private
-              : BookmarkRestrict.public;
-          addBookmark(id, token, { tags: addedTags, restrict });
-        }
-
-        if (!likeData && shouldLikeIllust) {
-          likeIllust(id, token);
-        }
-      } else {
-        pixivMeta = await pixivParser.parse(id, { tagLang, type: 'api' });
-      }
-    } else {
-      pixivMeta = await pixivParser.parse(unlistedId, { tagLang, type: 'unlisted' });
-    }
+    const pixivMeta: PixivMeta = !unlistedId
+      ? await pixivParser.parse(id, { tagLang, type: 'api' })
+      : await pixivParser.parse(unlistedId, { tagLang, type: 'unlisted' });
 
     const isUgoira = 'ugoiraMeta' in pixivMeta;
 

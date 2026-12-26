@@ -12,7 +12,7 @@ export class RequestError extends Error {
 
 export class CancelError extends Error {
   constructor() {
-    super('User aborted.');
+    super('用户已取消。');
     this.name = 'CancelError';
   }
 }
@@ -33,14 +33,14 @@ export class TimoutError extends Error {
 
 export class PermissionError extends Error {
   constructor() {
-    super('Permission denied.');
+    super('权限被拒绝。');
     this.name = 'PermissionError';
   }
 }
 
 export class InvalidPostError extends Error {
   constructor(id: string) {
-    super(`Invalid post id: ${id}.`);
+    super(`无效的作品 ID：${id}`);
     this.name = 'InvalidPostError';
   }
 }

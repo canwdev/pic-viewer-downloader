@@ -1,9 +1,7 @@
-import downloadSvg from '@/assets/download.svg?src';
-import { addStyleToShadow } from '@/lib/util';
 import type { Category, BookmarksRest } from '@/sites/pixiv/types';
 import { regexp } from '@/lib/regExp';
-import { type Unsubscriber, type Readable, toStore } from 'svelte/store';
 import { logger } from '@/lib/logger';
+import { subscribeValue, type ValueLike } from '@/lib/reactiveValue';
 
 export interface TagProps {
   userId: string;
@@ -12,23 +10,39 @@ export interface TagProps {
   rest: BookmarksRest;
 }
 
+const buttonStyle = `
+  button {
+    display: flex;
+    height: 100%;
+    align-items: center;
+    padding: 0 8px 0 0;
+    border: 0;
+    border-start-end-radius: 4px;
+    border-end-end-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+  button:disabled { cursor: wait; opacity: 0.7; }
+  hr { border: 0; border-left: 1px solid currentColor; height: 24px; margin: 0 8px 0 0; opacity: 0.5; }
+  .pdl-icon { display: flex; width: 24px; align-items: center; justify-content: center; font-size: 16px; line-height: 1; }
+`;
+
 export class ArtworkTagButton extends HTMLElement {
   private btn?: HTMLButtonElement;
   private ob: MutationObserver;
-  private downloadingStore: Readable<boolean>;
-  private unsubscriber?: Unsubscriber;
+  private downloading: ValueLike<boolean>;
+  private unsubscriber?: () => void;
 
   constructor(
     private tagElement: HTMLAnchorElement,
-    downloading: ReactiveValue<boolean>,
+    downloading: ValueLike<boolean>,
     private handleDownload: (props: TagProps) => Promise<void>
   ) {
     super();
 
-    this.downloadingStore = toStore(() => downloading.current);
-
+    this.downloading = downloading;
     this.dispatchDownload = this.dispatchDownload.bind(this);
-
     this.ob = new MutationObserver(() => {
       this.changeBtnColor();
     });
@@ -38,7 +52,6 @@ export class ArtworkTagButton extends HTMLElement {
     return 'pdl-artwork-tag';
   }
 
-  // 为了美观
   private resetTagStyle() {
     this.tagElement.style.borderTopRightRadius = '0px';
     this.tagElement.style.borderBottomRightRadius = '0px';
@@ -52,29 +65,22 @@ export class ArtworkTagButton extends HTMLElement {
     this.btn.style.backgroundColor = backgroundColor;
   }
 
-  private async render() {
+  private render() {
     if (this.shadowRoot) return;
 
     const shadowRoot = this.attachShadow({ mode: 'open' });
-    addStyleToShadow(shadowRoot);
-
-    shadowRoot.innerHTML = `  <button class="flex h-full items-center pr-2 rounded-e-[4px] disabled:cursor-wait disabled:opacity-70">
-    <hr class="!border-t-0 border-l h-6 pr-2" />
-    <i class="text-sm w-6 fill-current">
-      ${downloadSvg}
-    </i>
-  </button>`;
+    shadowRoot.innerHTML = `<style>${buttonStyle}</style><button>
+      <hr />
+      <span class="pdl-icon">⬇️</span>
+    </button>`;
 
     this.resetTagStyle();
   }
 
   public getTagProps(): TagProps {
-    // element.href does not include tag when frequent tag is selected
-    // first title may be the tranlated one
     const tagTitles = this.tagElement.querySelectorAll('div[title]');
     const tagStr = tagTitles[tagTitles.length - 1].getAttribute('title')!;
 
-    // ignore '#' at the beginning except the first bookmark tag '未分類'
     const tag = tagStr.startsWith('#') ? tagStr.slice(1) : '未分類';
 
     const url = new URL(this.tagElement.href);
@@ -86,8 +92,6 @@ export class ArtworkTagButton extends HTMLElement {
     const [, userId, urlCategory] = extractUrlMatch;
 
     let category: Category;
-
-    // urlCategory is one of 'artworks' | 'illustrations' | 'manga' | 'bookmarks'
     if (urlCategory === 'illustrations' || urlCategory === 'artworks') {
       category = 'illusts';
     } else {
@@ -112,7 +116,7 @@ export class ArtworkTagButton extends HTMLElement {
     this.changeBtnColor();
     this.btn.addEventListener('click', this.dispatchDownload);
 
-    this.unsubscriber = this.downloadingStore.subscribe((val) => {
+    this.unsubscriber = subscribeValue(this.downloading, (val) => {
       if (val) {
         this.setAttribute('disabled', '');
       } else {

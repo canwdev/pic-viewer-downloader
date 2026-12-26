@@ -1,0 +1,21 @@
+.button-wrapper {
+  --pdl-sticky-container-safe-area-top: 0px;
+  --pdl-sticky-container-safe-area-bottom: 0px;
+  --pdl-sticky-container-safe-area-right: 8px;
+  --pdl-sticky-container-safe-area-left: 8px;
+  inset: var(--pdl-sticky-container-safe-area-top) var(--pdl-sticky-container-safe-area-right)
+    var(--pdl-sticky-container-safe-area-bottom) var(--pdl-sticky-container-safe-area-left);
+
+  position: absolute;
+  direction: ltr;
+  pointer-events: none;
+}
+
+.button-wrapper.rtl {
+  direction: rtl;
+}
+
+.button-wrapper.pixiv {
+  --pdl-sticky-container-safe-area-top: 40px;
+}
+

@@ -1,7 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { logger } from './logger';
 import { generateCsv } from './util';
-import type { Readable, Unsubscriber } from 'svelte/store';
 import { channelEvent } from './channelEvent';
 
 interface HistoryItemBase {
@@ -24,11 +23,6 @@ export type HistoryData = HistoryItemBase & { page?: number };
 
 export type HistoryImportObject = HistoryItemBase & { page?: Record<string, number> };
 
-interface pixivSeasonalEffectItem {
-  id: string;
-  data: ArrayBuffer;
-}
-
 interface CacheItem {
   pid: number | string;
   page: Uint8Array | null;
@@ -50,15 +44,13 @@ type DBEventArgsMap = {
 
 class HistoryDb extends Dexie {
   private history!: Table<HistoryItem, number | string>;
-  private imageEffect!: Table<pixivSeasonalEffectItem, string>;
   private filehandle!: Table<FileSystemDirectoryHandle, string>;
   #DIRECTORY_HANDLE_NAME = 'directory-handle';
 
   constructor() {
     super('PdlHistory');
-    this.version(4).stores({
+    this.version(5).stores({
       history: 'pid, userId, user, title, *tags',
-      imageEffect: 'id',
       filehandle: ''
     });
   }
@@ -90,7 +82,7 @@ class HistoryDb extends Dexie {
         if (historyItem && historyItem.page === undefined) {
           // all pages have been downloaded, update artwork meta
           delete historyData.page;
-          this.history.put(historyData as HistoryItem);
+          this.history.put(historyData as unknown as HistoryItem);
         } else {
           // historyItem = undefined: not downloaded
           // historyItem.page !== undefined: not fully downloaded
@@ -99,7 +91,7 @@ class HistoryDb extends Dexie {
         }
       } else {
         // all pages downloaded
-        this.history.put(historyData as HistoryItem);
+        this.history.put(historyData as unknown as HistoryItem);
       }
     });
   }
@@ -142,7 +134,7 @@ class HistoryDb extends Dexie {
     return this.getAll().then((datas) => {
       const csvData: string[][] = datas.map((historyData) => {
         const { pid, userId = '', user = '', title = '', tags = '', comment = '' } = historyData;
-        return [String(pid), String(userId), user, title, comment, tags ? tags.join(',') : tags];
+        return [String(pid), String(userId), user, title, comment, Array.isArray(tags) ? tags.join(',') : tags];
       });
       csvData.unshift(['id', 'userId', 'user', 'title', 'comment', 'tags']);
 
@@ -152,15 +144,6 @@ class HistoryDb extends Dexie {
 
   public clear(): Promise<void> {
     return this.history.clear();
-  }
-
-  // Firefox does not support storing `Arraybuffer`, so it will always return `undefined`.
-  public async getImageEffect(effectId: string): Promise<pixivSeasonalEffectItem | undefined> {
-    return await this.imageEffect.get(effectId);
-  }
-
-  public addImageEffect(effectData: pixivSeasonalEffectItem) {
-    return this.imageEffect.put(effectData);
   }
 
   public getDirectoryHandle() {
@@ -325,7 +308,7 @@ class CachedHistoryDb extends HistoryDb {
   }
 }
 
-class ReadableHistoryDb extends CachedHistoryDb implements Readable<HistoryCache> {
+class ReadableHistoryDb extends CachedHistoryDb {
   private subscribers: Set<Subscription> = new Set();
 
   private runSubscription() {
@@ -361,7 +344,7 @@ class ReadableHistoryDb extends CachedHistoryDb implements Readable<HistoryCache
     this.runSubscription();
   }
 
-  public subscribe(subscription: Subscription): Unsubscriber {
+  public subscribe(subscription: Subscription): () => void {
     this.subscribers.add(subscription);
     subscription(this.cache);
     return () => {

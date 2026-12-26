@@ -1,6 +1,5 @@
 import type {
   PixivAjaxResponse,
-  AddBookmark,
   FollowLatest,
   AllProfile,
   UgoiraMeta,
@@ -8,13 +7,11 @@ import type {
   ArtworkDetail,
   FollowLatestMode,
   UserData,
-  SeriesData,
-  LikeIllust
+  SeriesData
 } from './types';
-import { BookmarkRestrict } from './types';
 import { RequestError, JsonDataError } from '@/lib/error';
 import { ApiBase } from '../base/api';
-import type { PixivTagLocale } from '@/lib/store/siteFeature.svelte';
+import type { PixivTagLocale } from '@/lib/store/siteFeature';
 
 class PixivApi extends ApiBase {
   async getJSON<T>(url: string, init?: RequestInit): Promise<T> {
@@ -43,42 +40,6 @@ class PixivApi extends ApiBase {
 
   getUnlistedArtworkDetail(unlistedId: string, lang: PixivTagLocale): Promise<ArtworkDetail> {
     return this.getJSON<ArtworkDetail>(`/ajax/illust/unlisted/${unlistedId}?lang=${lang}`);
-  }
-
-  addBookmark(
-    illustId: string,
-    token: string,
-    tags: string[] = [],
-    restrict: BookmarkRestrict = BookmarkRestrict.public
-  ): Promise<AddBookmark> {
-    return this.getJSON<AddBookmark>('/ajax/illusts/bookmarks/add', {
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json; charset=utf-8',
-        'x-csrf-token': token
-      },
-      body: JSON.stringify({
-        illust_id: illustId,
-        restrict,
-        comment: '',
-        tags
-      })
-    });
-  }
-
-  likeIllust(illustId: string, token: string) {
-    return this.getJSON<LikeIllust>('/ajax/illusts/like', {
-      method: 'POST',
-      headers: {
-        accept: 'application/json',
-        'content-type': 'application/json; charset=utf-8',
-        'x-csrf-token': token
-      },
-      body: JSON.stringify({
-        illust_id: illustId
-      })
-    });
   }
 
   getFollowLatestWorks(page: number, mode: FollowLatestMode = 'all'): Promise<FollowLatest> {

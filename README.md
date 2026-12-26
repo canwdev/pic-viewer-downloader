@@ -1,92 +1,48 @@
 # Pixiv Downloader
 
-<img width='1080' src = 'https://p.sda1.dev/19/c6a3e925e3d274972c1b20c7831762cc/output-90.webp' />
+<img width='1080' src='https://p.sda1.dev/19/c6a3e925e3d274972c1b20c7831762cc/output-90.webp' />
 
-## 主要功能
+基于 Vite + Vue 3 的极简重写版本。
 
-- 一键下载站点各页面图片。
-- 鼠标悬停预览 Pixiv 作品（支持多图、动图，滚轮切换页面）。
-  - 悬停即用卡片缩略图推导出 540px 图先显示，不必等到原图下载完。
-  - 原图 / 1200px 一律先用 540px 图占位（滚动加载出来的作品、多图各页同样适用），大图在后台替换。
-  - 下载进度以预览框底部进度条展示（占位图显示期间也会继续显示）。
-  - 当前页显示完成后即按目标画质预加载下一张；翻页时会中止上一张未完成的请求，带宽优先给新图。
-- 重复预览复用缓存；下载时自动复用已预览的图片 / 动图帧，避免重复下载。
+## 功能
+
+- 一键下载 Pixiv 各页面图片。
+- Pixiv 鼠标悬停预览（支持多图、动图），悬停即显示缩略图并后台加载目标画质。
+- 批量下载画师作品、收藏、标签作品等。
+- 自定义保存目录与文件名模板。
 - 选择 Pixiv 图片下载画质（原图 / 1200px / 540px / 250px）。
-- 批量下载。
-- 自定义图片文件名，保存文件夹。
-- 记录下载图片历史，支持导出 / 导入。
-- 转换Pixiv动图（ugoira）格式，支持 Mp4 | Webm | Webp | Gif | Apng。
+- 保存、导出、导入、清除下载历史。
+- 动图（ugoira）默认转换为 MP4，使用默认保存路径，无需额外设置；解帧逻辑复用悬浮预览实现。
 
 ## 安装
 
-1. 安装用户脚本管理器扩展，如[Tampermonkey](https://tampermonkey.net/), [Violentmonkey](https://violentmonkey.github.io/)。
-2. 通过[GreasyFork（需注册）](https://greasyfork.org/zh-CN/scripts/432150-pixiv-downloader) / [Sleazyfork（无需注册）](https://sleazyfork.org/zh-CN/scripts/432150-pixiv-downloader)安装脚本。
+1. 安装用户脚本管理器，如 [Tampermonkey](https://www.tampermonkey.net/) 或 [Violentmonkey](https://violentmonkey.github.io/)。
+2. 构建或获取 `dist/pixiv-downloader.user.js` 后导入脚本管理器。
+
+```bash
+bun install
+bun run build
+```
+
+## 设置
+
+仅保留核心设置：
+
+- 保存至：保存目录、文件名模板、FileSystemAccess API、标签语言、下载画质。
+- 预览：鼠标悬停预览相关选项。
+- 下载历史：定期备份、导出 JSON / CSV、导入 JSON、清除历史。
+
+已移除多余设置与功能：Ugoira 格式转换设置、按钮位置、其它功能、反馈页面，以及非 Pixiv 站点支持。
 
 ## 使用前
 
-1. **如果需要将图片保存到子文件夹，以下两种方法请选其一：**
-   1. 将**Tampermonkey 设置**中的“**配置模式**”由“**新手**”改为“**高级**”，然后找到“**下载 BETA**”，将“**下载模式**”修改为“**浏览器 API**”。
-   2. 在**Pixiv Downloader 设置**中开启“**使用 FileSystemAccess API**”。
-2. 为方便使用，可以将浏览器设置中“**下载前询问每个文件的保存位置**”选项关闭。
+1. 如需保存到子文件夹，请确保浏览器允许下载到子目录，或在设置中开启 FileSystemAccess API。
+2. 建议关闭浏览器的“下载前询问每个文件的保存位置”。
 
 ## 支持网站
 
-| 网站                                | 支持批量下载                                                                                            | 附注                                                                                                           |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Pixiv                               | 已关注用户的新作、画师 / 个人主页、按用户作品标签                                                       |                                                                                                                |
-| Danbooru                            | Posts, Pools, Favorite groups                                                                           |                                                                                                                |
-| ATFbooru                            | Posts, Pools, Favorite groups                                                                           |                                                                                                                |
-| Yande.re                            | 投稿、人气、人气（按日/周/月）、图集                                                                    |                                                                                                                |
-| Konachan.net, Konachan.com          | 同上                                                                                                    | 在konachan.net进行批量下载时，请在下载器中添加标签黑名单"rating:q", "rating:e"，否则批量下载仍将下载NSFW图片。 |
-| Sakugabooru                         | 同上                                                                                                    |                                                                                                                |
-| Rule34.xxx                          | Posts, Pools, My Favorites                                                                              |                                                                                                                |
-| Gelbooru                            | Posts, Pools, My Favorites                                                                              |                                                                                                                |
-| Safebooru                           | Posts, Pools, My Favorites                                                                              |                                                                                                                |
-| Rule34.us                           | Posts, My Favorites                                                                                     |                                                                                                                |
-| E621, E926, E6ai                    | Posts, Pools, Favorites                                                                                 | 暂不支持过滤用户黑名单。必须在“网站验证”中填入username和apiKey。                                               |
-| Nijie.info                          | members_illust, members_dojin, user_like_illust_view, like_user_view, okiniiri, members_tag(search.php) |                                                                                                                |
-| Rule34paheal                        | Posts                                                                                                   |                                                                                                                |
-| Rule34vault                         | Posts, Bookmarks, Subscriptions, Playlist                                                               |                                                                                                                |
-| www.sankakucomplex.com, sankaku.app | Books, Series, Collections,                                                                             |                                                                                                                |
+仅支持 Pixiv：关注用户新作、画师 / 个人主页、收藏、按用户作品标签下载。
 
-## 更多功能
+## 致谢
 
-- 下载作品时收藏 / 点赞。
-- 定时备份下载历史。
-- 自定义下载按钮位置。
-
-### Pixiv
-
-- 将多页插画，漫画作品打包下载为zip压缩包。
-- 为插图加入 #pixivGlow2024 萤火虫季节特效。
-
-## 使用【浏览器 API】和使用【FileSystemAccess API】的区别
-
-### 浏览器 API
-
-- 如浏览器设置的下载目录为**D:\Downloads**, 那么可以将图片保存到该目录下，如**D:\Downloads**\Pixiv\artwork.jpg
-- ViolentMonkey 不支持。
-
-### FileSystemAccess API
-
-- 不受浏览器默认下载目录限制，如浏览器设置的下载目录为**D:\Downloads**，可以手动选择图片保存到其它目录，如**D:\other dir**\pixiv\artwork.jpg。
-- 本地存在相同文件时，可以选择“重命名”，“覆盖”或“提示”操作。
-- Violentmonkey 可用。
-- Firefox暂不支持。
-
-## 我的浏览器能用吗
-
-|               | Chrome         | Edge           | Firefox                              |
-| ------------- | -------------- | -------------- | ------------------------------------ |
-| Tampermonkey  | ✔             | ✔             | ✔⚠️FileSystemAccess API             |
-| Violentmonkey | ✔⚠️浏览器 API | ✔⚠️浏览器 API | ✔⚠️浏览器 API，FileSystemAccess API |
-
-其他请自行测试 : )
-
----
-
-如果这个脚本有帮助到你，欢迎扫一扫微信赞赏码，赞助我一瓶可口可乐（没有瞧不起百事可乐的意思 ^\_^）。
-
-<img width='200' style="border-radius: 50%;" src = 'https://s3.bmp.ovh/imgs/2022/11/11/85885dd73ebf6ad5.png' />
-
-使用愉快！
+原作者 GitHub：[drunkg00se/Pixiv-Downloader](https://github.com/drunkg00se/Pixiv-Downloader)

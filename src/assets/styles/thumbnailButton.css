@@ -1,0 +1,200 @@
+.pdl-thumbnail {
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  margin: 0;
+  padding: 0;
+  height: 32px;
+  width: 32px;
+  top: calc((100% - 32px) * var(--pdl-btn-top-percent, 100) / 100 + var(--pdl-btn-top-px, 0px));
+  left: calc((100% - 32px) * var(--pdl-btn-left-percent, 0) / 100 + var(--pdl-btn-left-px, 0px));
+
+  border: none;
+  border-radius: 4px;
+
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: none;
+
+  font-family: system-ui, 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif;
+  font-size: 16px;
+  font-weight: bold;
+
+  color: #262626;
+  background-color: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(4px);
+
+  z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.pdl-thumbnail:disabled {
+  cursor: not-allowed;
+}
+
+.pdl-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.pdl-progress {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  text-align: center;
+  font-size: 9px;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.pdl-progress.show {
+  opacity: 1;
+}
+
+:host([data-type='gallery']) .pdl-thumbnail {
+  --pdl-sticky-safe-area-top: 0px;
+  --pdl-sticky-safe-area-bottom: 0px;
+
+  position: sticky;
+  top: var(--pdl-sticky-safe-area-top);
+  left: 0px;
+  right: 0px;
+}
+
+:host([data-type='gallery'].pixiv) .pdl-thumbnail {
+  --pdl-sticky-safe-area-top: 40px;
+  --pdl-sticky-safe-area-bottom: 48px;
+}
+
+:host([data-type='pixiv-my-bookmark']) .pdl-thumbnail {
+  top: calc(
+    (100% - 32px) * var(--pdl-btn-pixiv-bookmark-top-percent, 76) / 100 +
+      var(--pdl-btn-pixiv-bookmark-top-px, 0px)
+  );
+  left: calc(
+    (100% - 32px) * var(--pdl-btn-pixiv-bookmark-left-percent, 100) / 100 +
+      var(--pdl-btn-pixiv-bookmark-left-px, 0px)
+  );
+}
+
+:host([data-type='pixiv-history']) .pdl-thumbnail {
+  z-index: auto;
+}
+
+:host([data-type='pixiv-presentation']) .pdl-thumbnail {
+  position: fixed;
+  top: 50px;
+  right: 20px;
+  left: auto;
+}
+
+:host([data-type='pixiv-toolbar']) .pdl-thumbnail {
+  position: relative;
+  top: auto;
+  left: auto;
+  color: inherit;
+  background-color: transparent;
+  z-index: auto;
+}
+
+:host([data-type='pixiv-manga-viewer']) .pdl-thumbnail {
+  top: 80%;
+  right: 4px;
+  left: auto;
+}
+
+:host([data-status]) .pdl-thumbnail {
+  color: #16a34a;
+}
+
+:host([data-status='error']) .pdl-thumbnail {
+  color: #ef4444;
+}
+
+.pdl-custom {
+  --pdl-custom-gap: 36px;
+
+  position: absolute;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+
+  margin: 0;
+  padding: 0;
+  height: 32px;
+  width: 32px;
+  top: calc((100% - 32px) * var(--pdl-btn-top-percent, 100) / 100 + var(--pdl-btn-top-px, 0px));
+  left: calc(
+    (100% - 32px) * var(--pdl-btn-left-percent, 0) / 100 + var(--pdl-btn-left-px, 0px) +
+      var(--pdl-custom-gap)
+  );
+
+  border: none;
+  border-radius: 4px;
+
+  overflow: hidden;
+  white-space: nowrap;
+  user-select: none;
+
+  font-family: system-ui, 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif;
+  font-size: 14px;
+  font-weight: bold;
+
+  color: #262626;
+  background-color: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(4px);
+
+  z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.pdl-custom:disabled {
+  cursor: not-allowed;
+}
+
+:host([data-type='pixiv-toolbar']) .pdl-custom {
+  position: relative;
+  top: auto;
+  left: auto;
+  color: inherit;
+  background-color: transparent;
+  z-index: auto;
+  margin-left: 2px;
+}
+
+:host([data-type='pixiv-my-bookmark']) .pdl-custom {
+  left: calc(
+    (100% - 32px) * var(--pdl-btn-pixiv-bookmark-left-percent, 100) / 100 +
+      var(--pdl-btn-pixiv-bookmark-left-px, 0px) - var(--pdl-custom-gap)
+  );
+  top: calc(
+    (100% - 32px) * var(--pdl-btn-pixiv-bookmark-top-percent, 76) / 100 +
+      var(--pdl-btn-pixiv-bookmark-top-px, 0px)
+  );
+}
+
+:host([data-type='pixiv-history']) .pdl-custom {
+  z-index: auto;
+}
+
+:host([data-status]) .pdl-custom {
+  color: #16a34a;
+}
+
+:host([data-status='error']) .pdl-custom {
+  color: #ef4444;
+}
+
+.pdl-custom[hidden] {
+  display: none;
+}
