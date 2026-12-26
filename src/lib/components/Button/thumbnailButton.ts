@@ -251,7 +251,7 @@ export class ThumbnailButton extends HTMLElement {
     shadowRoot ??= this.attachShadow({ mode: 'open' });
     shadowRoot.innerHTML = `<style>${btnStyle}</style><button class="pdl-thumbnail"${titleAttr} ${this.hasAttribute('disabled') ? 'disabled' : ''}>
       <span class="pdl-icon">${iconTypeMap[this.status]}</span>
-      <span class="pdl-progress${statusIsProgress ? ' show' : ''}">${statusIsProgress ? this.progress : ''}</span>
+      <span class="pdl-progress${statusIsProgress ? ' show' : ''}">${statusIsProgress ? `${this.progress}%` : ''}</span>
     </button>${
       this.enableCustomDownload
         ? `<button class="pdl-custom" title="自定义页码" ${this.pageCount > 1 ? '' : 'hidden'}>🔢</button>`
@@ -401,7 +401,7 @@ export class ThumbnailButton extends HTMLElement {
     const span = this.shadowRoot!.querySelector<HTMLSpanElement>('.pdl-progress');
     if (!span) return;
     span.classList.add('show');
-    span.textContent = String(this.progress);
+    span.textContent = `${this.progress}%`;
   }
 
   public removeProgress() {

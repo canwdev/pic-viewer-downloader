@@ -20,11 +20,6 @@ import { previewSetting } from '@/lib/store/previewSetting';
       </label>
 
       <label class="pdl-row">
-        <span>{{ t('setting.preview.options.preview_original') }}</span>
-        <input v-model="previewSetting.previewOriginal" type="checkbox" />
-      </label>
-
-      <label class="pdl-row">
         <span class="pdl-row__text">
           <span>{{ t('setting.preview.options.preview_delay') }}</span>
           <small>{{ t('setting.preview.options.preview_delay_tips') }}</small>
@@ -37,14 +32,6 @@ import { previewSetting } from '@/lib/store/previewSetting';
           max="10000"
           step="50"
         />
-      </label>
-
-      <label class="pdl-row">
-        <span class="pdl-row__text">
-          <span>{{ t('setting.preview.options.preview_by_key') }}</span>
-          <small>{{ t('setting.preview.options.preview_by_key_tips') }}</small>
-        </span>
-        <input v-model="previewSetting.previewByKey" type="checkbox" />
       </label>
 
       <label class="pdl-row">

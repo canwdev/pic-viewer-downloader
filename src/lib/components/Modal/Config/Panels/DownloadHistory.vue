@@ -1,18 +1,23 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { onUnmounted, ref } from 'vue';
 import { historyDb } from '@/lib/db';
 import { useHistoryBackup } from '@/lib/useHistoryBackup';
 import { logger } from '@/lib/logger';
 import { t } from '@/lib/i18n';
-import { BackupInterval, backupSetting } from '@/lib/store/backupSetting';
 
-const { importJSON, exportAsJSON, exportAsCSV } = useHistoryBackup();
+const { importJSON, exportAsJSON } = useHistoryBackup();
 
 const fileInput = ref<HTMLInputElement>();
 const exportJsonPending = ref(false);
-const exportCsvPending = ref(false);
 const importPending = ref(false);
 const clearPending = ref(false);
+const historyCount = ref(0);
+
+const unsubscribe = historyDb.subscribe((cache) => {
+  historyCount.value = cache.size;
+});
+
+onUnmounted(unsubscribe);
 
 async function runWithPending(pending: { value: boolean }, fn: () => Promise<unknown>) {
   pending.value = true;
@@ -44,29 +49,6 @@ async function clearHistory() {
 <template>
   <div class="pdl-stack">
     <section>
-      <h3>{{ t('setting.history.label.scheduled_backups') }}</h3>
-      <div class="pdl-card">
-        <label class="pdl-row">
-          <span>{{ t('setting.history.options.scheduled_backups') }}</span>
-          <select v-model.number="backupSetting.interval" class="pdl-select">
-            <option :value="BackupInterval.NEVER">
-              {{ t('setting.history.select.backup_interval_never') }}
-            </option>
-            <option :value="BackupInterval.EVERY_DAY">
-              {{ t('setting.history.select.backup_interval_every_day') }}
-            </option>
-            <option :value="BackupInterval.EVERY_7_DAY">
-              {{ t('setting.history.select.backup_interval_every_7_day') }}
-            </option>
-            <option :value="BackupInterval.EVERY_30_DAY">
-              {{ t('setting.history.select.backup_interval_every_30_day') }}
-            </option>
-          </select>
-        </label>
-      </div>
-    </section>
-
-    <section>
       <h3>{{ t('setting.history.label.export') }}</h3>
       <div class="pdl-card">
         <div class="pdl-row">
@@ -75,25 +57,9 @@ async function clearHistory() {
             type="button"
             class="pdl-button"
             :disabled="exportJsonPending"
-            @click="
-              runWithPending(exportJsonPending, async () => {
-                await exportAsJSON();
-                backupSetting.lastTimestamp = Date.now();
-              })
-            "
+            @click="runWithPending(exportJsonPending, exportAsJSON)"
           >
-            📤 {{ t('setting.history.button.export') }}
-          </button>
-        </div>
-        <div class="pdl-row">
-          <span>{{ t('setting.history.options.export_as_csv') }}</span>
-          <button
-            type="button"
-            class="pdl-button"
-            :disabled="exportCsvPending"
-            @click="runWithPending(exportCsvPending, exportAsCSV)"
-          >
-            {{ t('setting.history.button.export') }}
+            📤 {{ t('setting.history.button.export') }}（{{ historyCount }} 条）
           </button>
         </div>
       </div>
@@ -104,7 +70,13 @@ async function clearHistory() {
       <div class="pdl-card">
         <div class="pdl-row">
           <span>{{ t('setting.history.options.import_json') }}</span>
-          <input ref="fileInput" type="file" accept=".json,application/json" hidden @change="onImportFile" />
+          <input
+            ref="fileInput"
+            type="file"
+            accept=".json,application/json"
+            hidden
+            @change="onImportFile"
+          />
           <button
             type="button"
             class="pdl-button"

@@ -24,7 +24,7 @@ export const downloadSetting = createPersistedStore<DownloadSettingState, Downlo
     filenameTemplate: legacyConfig.filenamePattern ?? '{id}',
     useFileSystemAccessApi: legacyConfig.useFileSystemAccess ?? false,
     filenameConflictAction:
-      legacyConfig.fileSystemFilenameConflictAction ?? FilenameConflictAction.UNIQUIFY
+      legacyConfig.fileSystemFilenameConflictAction ?? FilenameConflictAction.SKIP
   },
   {
     get isSubpathSupported() {

@@ -26,6 +26,7 @@ type DirHandleEventArgsMap = {
 };
 
 export const enum FilenameConflictAction {
+  SKIP = 'skip',
   UNIQUIFY = 'uniquify',
   OVERWRITE = 'overwrite',
   PROMPT = 'prompt'
@@ -295,7 +296,7 @@ async function getFileHandle(
   dirHandle: FileSystemDirectoryHandle,
   filename: string,
   filenameConflictAction: FilenameConflictAction
-): Promise<FileSystemFileHandle> {
+): Promise<FileSystemFileHandle | null> {
   if (filenameConflictAction === FilenameConflictAction.OVERWRITE) {
     return dirHandle.getFileHandle(filename, { create: true });
   }
@@ -314,6 +315,10 @@ async function getFileHandle(
   }
 
   // filename is duplicated
+
+  if (filenameConflictAction === FilenameConflictAction.SKIP) {
+    return null;
+  }
 
   if (filenameConflictAction === FilenameConflictAction.PROMPT) {
     throw new DOMException('', 'NotFoundError');
@@ -375,6 +380,7 @@ export async function saveFile(
     }
 
     fileHandle = await getFileHandle(currentDirHandle, filename, filenameConflictAction);
+    if (!fileHandle) return;
     writableStream = await fileHandle.createWritable();
   } catch (error) {
     if (!(error instanceof DOMException && error.name === 'NotFoundError')) {
@@ -412,7 +418,11 @@ export async function saveFile(
                 });
                 resolve(fileHandle);
               } catch (error) {
-                reject(error);
+                reject(
+                  error instanceof DOMException && error.name === 'AbortError'
+                    ? new CancelError()
+                    : error
+                );
               }
             },
             abort: () => reject(new CancelError())

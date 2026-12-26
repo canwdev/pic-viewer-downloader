@@ -19,6 +19,7 @@
         "apply": "应用"
       },
       "radio": {
+        "filename_conflict_option_skip": "跳过",
         "filename_conflict_option_uniquify": "重命名",
         "filename_conflict_option_overwrite": "覆盖",
         "filename_conflict_option_prompt": "提示"
@@ -50,29 +51,23 @@
       },
       "options": {
         "enable_preview": "鼠标悬停预览作品",
-        "enable_anime_preview": "预览动图",
-        "preview_original": "预览时显示原图（Ctrl+点击切换）",
+        "enable_anime_preview": "预览动图（关闭时只预览第一帧）",
         "preview_delay": "延迟显示预览图（毫秒）",
         "preview_delay_tips": "数值为 0 时立即显示",
-        "preview_by_key": "使用 Ctrl 键控制预览图显示",
-        "preview_by_key_tips": "开启后，鼠标悬停不再自动显示预览图，按 Ctrl 键显示 / 隐藏；延迟设置不生效。",
         "preview_full_screen": "全屏预览",
         "scroll_lock_when_preview": "预览时阻止页面滚动",
-        "preview_tips": "多图：点击 / 滚轮切换，Ctrl+点击切换原图，Shift+点击在新标签页打开原图。"
+        "preview_tips": "多图：点击 / 滚轮切换，Shift+点击在新标签页打开原图。"
       }
     },
     "history": {
       "title": "下载历史",
       "label": {
-        "scheduled_backups": "定期备份",
         "export": "导出",
         "import": "导入",
         "clear": "清理"
       },
       "options": {
-        "scheduled_backups": "以选定的时间间隔自动备份下载历史",
         "export_as_json": "将下载历史导出为JSON文件",
-        "export_as_csv": "将下载历史导出为CSV文件",
         "import_json": "导入JSON格式下载历史",
         "clear_history": "清除下载历史"
       },
@@ -80,12 +75,6 @@
         "export": "导出记录",
         "import": "导入记录",
         "clear": "清除记录"
-      },
-      "select": {
-        "backup_interval_never": "不备份",
-        "backup_interval_every_day": "每天",
-        "backup_interval_every_7_day": "每7天",
-        "backup_interval_every_30_day": "每30天"
       },
       "text": {
         "confirm_clear_history": "真的要清除历史记录吗？"
@@ -147,11 +136,6 @@
     "invalid": "页码格式不正确",
     "out_of_range": "页码超出范围，作品共 {total} 张",
     "first_frame_tips": "左键下载，右键下载第一张（动图为第一帧静态图）"
-  },
-  "preview": {
-    "text": {
-      "original": "原图"
-    }
   },
   "button": {
     "setting": "设置"

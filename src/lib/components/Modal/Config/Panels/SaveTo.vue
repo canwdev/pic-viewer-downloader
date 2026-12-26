@@ -161,6 +161,9 @@ watch(
           <div class="pdl-row">
             <span>{{ t('setting.save_to.options.fsa_filename_conflict') }}</span>
             <select v-model="downloadSetting.filenameConflictAction" class="pdl-select">
+              <option :value="FilenameConflictAction.SKIP">
+                {{ t('setting.save_to.radio.filename_conflict_option_skip') }}
+              </option>
               <option :value="FilenameConflictAction.UNIQUIFY">
                 {{ t('setting.save_to.radio.filename_conflict_option_uniquify') }}
               </option>

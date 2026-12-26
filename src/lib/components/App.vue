@@ -100,8 +100,14 @@ onUnmounted(() => {
     :use-batch-download="state.useBatchDownload"
   />
 
-  <button type="button" class="pdl-settings-button" @click="state.settingsOpen = true">
-    ⚙️ {{ t('button.setting') }}
+  <button
+    type="button"
+    class="pdl-settings-button"
+    :title="t('button.setting')"
+    :aria-label="t('button.setting')"
+    @click="state.settingsOpen = true"
+  >
+    ⚙️
   </button>
 
   <Config v-model:open="state.settingsOpen" :supported-template="state.supportedTemplate" />

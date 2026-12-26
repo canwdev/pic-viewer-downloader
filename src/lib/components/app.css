@@ -80,11 +80,18 @@
   right: 0;
   bottom: 120px;
   z-index: 10;
-  padding: 8px 10px 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 1px solid var(--pdl-border);
   border-right: 0;
   border-radius: 8px 0 0 8px;
   background: var(--pdl-bg);
+  font-size: 18px;
+  line-height: 1;
   opacity: 0.65;
   transition: opacity 0.15s;
 }
@@ -129,6 +136,13 @@
 
 .pdl-modal__header h2 {
   font-size: 17px;
+}
+
+.pdl-build-time {
+  color: var(--pdl-text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: 6px;
 }
 
 .pdl-icon-button {
@@ -204,6 +218,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: background-color 0.15s;
+}
+
+.pdl-row:hover {
+  background-color: var(--pdl-bg-soft);
 }
 
 .pdl-row__text {

@@ -31,19 +31,6 @@ export function unescapeHtml(str: string): string {
   return el.innerText;
 }
 
-export function generateCsv(sheetData: string[][]): Blob {
-  const sheetStr = sheetData
-    .map((row) => {
-      return row
-        .map((cell) => {
-          return '"' + cell.replace(/"/g, '""') + '"';
-        })
-        .join(',');
-    })
-    .join('\r\n');
-  return new Blob(['\ufeff' + sheetStr], { type: 'text/csv' });
-}
-
 export function readBlobAsDataUrl(blob: Blob): Promise<string> {
   return new Promise<string>((resolve) => {
     const reader = new FileReader();

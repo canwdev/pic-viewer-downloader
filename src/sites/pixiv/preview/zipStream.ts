@@ -344,6 +344,81 @@ async function* fetchChunks(
   }
 }
 
+async function inflateRawBytes(data: Uint8Array): Promise<Uint8Array> {
+  if (typeof DecompressionStream === 'undefined') {
+    throw new UnsupportedZipError('Compressed zip entries require DecompressionStream.');
+  }
+
+  const source = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(data);
+      controller.close();
+    }
+  });
+  const stream = source.pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/**
+ * 从完整 ZIP 数据中提取指定文件，支持 store 和 deflate 两种压缩方式。
+ * 用于 ugoira 整包下载后的解帧，以及流式读取失败时的回退。
+ */
+export async function extractZipFiles(
+  buffer: ArrayBuffer,
+  names: Iterable<string>,
+  signal?: AbortSignal
+): Promise<Map<string, Uint8Array>> {
+  signal?.throwIfAborted();
+
+  const view = new DataView(buffer);
+  const eocd = findEocd(view);
+
+  if (eocd === -1) {
+    throw new UnsupportedZipError('End of central directory not found in zip data.');
+  }
+
+  const cdSize = view.getUint32(eocd + 12, true);
+  const cdOffset = view.getUint32(eocd + 16, true);
+
+  if (cdOffset + cdSize > buffer.byteLength) {
+    throw new UnsupportedZipError('Invalid central directory.');
+  }
+
+  const tail: TailResult = {
+    total: buffer.byteLength,
+    start: 0,
+    data: buffer,
+    full: true
+  };
+  const entries = await readCentralDirectory('', tail, signal);
+  const wanted = new Set(names);
+  const bytes = new Uint8Array(buffer);
+  const files = new Map<string, Uint8Array>();
+
+  for (const entry of entries.values()) {
+    if (!wanted.has(entry.name)) continue;
+
+    signal?.throwIfAborted();
+
+    const local = readLocalHeader(bytes, entry, bytes.byteLength);
+    if (!local || local.dataEnd > bytes.byteLength) {
+      throw new UnsupportedZipError('Ugoira zip data is incomplete.');
+    }
+
+    const raw = bytes.slice(local.dataStart, local.dataEnd);
+
+    if (entry.method === 0) {
+      files.set(entry.name, raw);
+    } else if (entry.method === 8) {
+      files.set(entry.name, await inflateRawBytes(raw));
+    } else {
+      throw new UnsupportedZipError(`Unsupported zip compression method: ${entry.method}.`);
+    }
+  }
+
+  return files;
+}
+
 export interface StreamingZipOptions {
   url: string;
   signal?: AbortSignal;
@@ -363,7 +438,7 @@ export async function streamStoredZip(option: StreamingZipOptions): Promise<void
 
   const entries = await readCentralDirectory(url, tail, signal);
 
-  // Pixiv 的 ugoira zip 使用 store 模式；遇到压缩格式交给 JSZip 回退处理。
+  // Pixiv 的 ugoira zip 使用 store 模式；压缩格式由 extractZipFiles 使用 DecompressionStream 回退处理。
   for (const entry of entries.values()) {
     if (entry.method !== 0) {
       throw new UnsupportedZipError('Compressed ugoira zip is not supported by the stream reader.');

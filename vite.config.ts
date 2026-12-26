@@ -7,10 +7,15 @@ import { version } from './package.json';
 import path from 'path';
 
 const __dirname = import.meta.dirname;
+const buildTime = new Date().toISOString().slice(0, 16).replace('T', ' ');
 
 export default defineConfig({
+  build: {
+    minify: 'esbuild'
+  },
   define: {
-    __VERSION__: JSON.stringify(version)
+    __VERSION__: JSON.stringify(version),
+    __BUILD_TIME__: JSON.stringify(buildTime)
   },
   resolve: {
     alias: {
@@ -32,16 +37,10 @@ export default defineConfig({
         match: ['https://www.pixiv.net/*'],
         noframes: true,
         connect: ['i.pximg.net'],
-        require: [
-          'https://unpkg.com/dexie@3.2.7/dist/dexie.min.js',
-          'https://unpkg.com/jszip@3.9.1/dist/jszip.min.js',
-          'https://unpkg.com/dayjs@1.11.13/dayjs.min.js'
-        ]
+        require: ['https://unpkg.com/dayjs@1.11.13/dayjs.min.js']
       },
       build: {
         externalGlobals: {
-          dexie: 'Dexie',
-          jszip: 'JSZip',
           dayjs: 'dayjs'
         }
       }

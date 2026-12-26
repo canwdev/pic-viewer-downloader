@@ -32,8 +32,7 @@ const {
   hasTask,
   batchDownload,
   abort,
-  getConcurrency,
-  setConcurrency
+  stopRemaining,
 } = props.useBatchDownload();
 
 if (batchDownloaderStore.selectedFilters === null) {
@@ -193,8 +192,13 @@ function onFileHandleNotFound(event: Event) {
   const detail = (event as CustomEvent<FileHandleNotFoundEventDetail>).detail;
   if (!detail.signal || !hasTask(detail.signal)) return;
 
+  if (fileHandleNotFoundTasks.value.length) {
+    detail.abort();
+    return;
+  }
+
   fileHandleNotFoundTasks.value.push(detail);
-  setConcurrency(getConcurrency() + 1);
+  stopRemaining(detail.signal);
 }
 
 watch(
@@ -210,7 +214,6 @@ watch(
       if (fileHandleNotFoundTasks.value.length) {
         fileHandleNotFoundTasks.value.forEach((task) => task.abort());
         fileHandleNotFoundTasks.value = [];
-        setConcurrency();
       }
     }
   },
@@ -224,13 +227,11 @@ function startDownload(id: string) {
 function cancelTask(index: number) {
   fileHandleNotFoundTasks.value[index].abort();
   fileHandleNotFoundTasks.value.splice(index, 1);
-  setConcurrency(getConcurrency() - 1);
 }
 
 async function saveTask(index: number) {
   await fileHandleNotFoundTasks.value[index].getFileHandle();
   fileHandleNotFoundTasks.value.splice(index, 1);
-  setConcurrency(getConcurrency() - 1);
 }
 
 function splitPath(path: string) {

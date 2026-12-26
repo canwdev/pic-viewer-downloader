@@ -6,8 +6,6 @@ interface ConfigData {
   tagLang: string;
   useFileSystemAccess: boolean;
   fileSystemFilenameConflictAction: FilenameConflictAction;
-  historyBackupInterval: number;
-  lastHistoryBackup: number;
 }
 
 const configStr = window.localStorage.getItem('pdlSetting');

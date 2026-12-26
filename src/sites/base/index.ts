@@ -1,11 +1,9 @@
 import { GM_registerMenuCommand } from '$';
 import { PdlApp } from '@/lib/components/App';
-import { useHistoryBackup } from '@/lib/useHistoryBackup';
 import type { BatchDownloadDefinition } from '@/lib/components/Downloader/useBatchDownload';
 import type { MediaMeta } from './parser';
 import type { TemplateData } from './downloadConfig';
 import { t } from '@/lib/i18n';
-import { BackupInterval, backupSetting } from '@/lib/store/backupSetting';
 
 export abstract class SiteInject {
   protected app: InstanceType<typeof PdlApp>;
@@ -14,8 +12,6 @@ export abstract class SiteInject {
 
   constructor() {
     this.app = this.createApp();
-
-    this.backupIfNeeded();
   }
 
   static get hostname(): string | string[] {
@@ -26,20 +22,6 @@ export abstract class SiteInject {
     return new PdlApp({
       supportedTemplate: this.getSupportedTemplate()
     });
-  }
-
-  protected backupIfNeeded() {
-    const { interval, lastTimestamp } = backupSetting;
-
-    if (interval === BackupInterval.NEVER) return;
-
-    const timestamp = new Date().getTime();
-
-    if (lastTimestamp + interval > timestamp) return;
-
-    useHistoryBackup().exportAsJSON();
-
-    backupSetting.lastTimestamp = timestamp;
   }
 
   protected toast(settings: Parameters<typeof this.app.toast>[0]) {

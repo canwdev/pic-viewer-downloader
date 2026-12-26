@@ -2,6 +2,7 @@
 /// <reference types="vite-plugin-monkey/client" />
 
 declare const __VERSION__: string;
+declare const __BUILD_TIME__: string;
 
 declare module '*.vue' {
   import type { DefineComponent } from 'vue';

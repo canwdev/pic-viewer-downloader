@@ -1,8 +1,7 @@
-import JSZip from 'jszip';
 import { logger } from '@/lib/logger';
 import { fetchBlob } from '@/lib/downloader/resourceCache';
 import type { UgoiraMeta } from '../types';
-import { streamStoredZip, UnsupportedZipError } from './zipStream';
+import { extractZipFiles, streamStoredZip, UnsupportedZipError } from './zipStream';
 
 export interface UgoiraFrames {
   frames: (ImageBitmap | undefined)[];
@@ -143,18 +142,16 @@ export async function extractUgoiraFrameBlobs(
   const buffer = await zipBlob.arrayBuffer();
   signal?.throwIfAborted();
 
-  const zip = await JSZip.loadAsync(buffer);
-  const files = meta.frames.map((frame) => zip.file(frame.file));
+  const frameNames = meta.frames.map((frame) => frame.file);
+  const files = await extractZipFiles(buffer, frameNames, signal);
 
-  if (!files.length || files.some((file) => !file)) {
+  if (!frameNames.length || frameNames.some((name) => !files.has(name))) {
     throw new Error('Ugoira archive is missing frames.');
   }
 
-  const blobs: Blob[] = [];
-  for (let index = 0; index < files.length; index++) {
-    signal?.throwIfAborted();
-    blobs.push(await files[index]!.async('blob'));
-  }
+  const blobs = frameNames.map(
+    (name) => new Blob([files.get(name)!], { type: meta.mime_type || 'image/png' })
+  );
 
   signal?.throwIfAborted();
 

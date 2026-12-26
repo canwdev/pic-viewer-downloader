@@ -1,8 +1,7 @@
 import { logger } from '@/lib/logger';
 import { previewSetting } from '@/lib/store/previewSetting';
 import { siteFeature, type PixivDownloadQuality } from '@/lib/store/siteFeature';
-import { t } from '@/lib/i18n';
-import { fetchBlob, getCachedBlob, setCachedBlob } from '@/lib/downloader/resourceCache';
+import { fetchBlob, getCachedBlob } from '@/lib/downloader/resourceCache';
 import { pixivApi } from '../api';
 import type { ArtworkPage, UgoiraMeta } from '../types';
 import { loadUgoiraFrames, UgoiraPlayer, type UgoiraFrames } from './ugoira';
@@ -180,7 +179,6 @@ export class PixivPreview {
   private errorText: HTMLDivElement | null = null;
   private pageCount: HTMLDivElement | null = null;
   private pageText: HTMLSpanElement | null = null;
-  private originalBadge: HTMLDivElement | null = null;
 
   private imageData: PreviewImageData | null = null;
   private player: UgoiraPlayer | null = null;
@@ -188,7 +186,6 @@ export class PixivPreview {
   private targetId = '';
   private page = 0;
   private pageIndexes = new Map<string, number>();
-  private showOriginal = previewSetting.previewOriginal;
   private naturalWidth = 0;
   private naturalHeight = 0;
   private currentImageUrl = '';
@@ -230,7 +227,6 @@ export class PixivPreview {
   constructor() {
     this.handleMouseMove = this.handleMouseMove.bind(this);
     this.handleMouseOut = this.handleMouseOut.bind(this);
-    this.handleKeyDown = this.handleKeyDown.bind(this);
     this.handleHostClick = this.handleHostClick.bind(this);
     this.handleHostWheel = this.handleHostWheel.bind(this);
     this.handleHostMouseLeave = this.handleHostMouseLeave.bind(this);
@@ -244,7 +240,6 @@ export class PixivPreview {
     this.started = true;
     document.addEventListener('mousemove', this.handleMouseMove, { passive: true });
     document.addEventListener('mouseout', this.handleMouseOut, { passive: true });
-    document.addEventListener('keydown', this.handleKeyDown);
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
   }
 
@@ -254,7 +249,6 @@ export class PixivPreview {
     this.started = false;
     document.removeEventListener('mousemove', this.handleMouseMove);
     document.removeEventListener('mouseout', this.handleMouseOut);
-    document.removeEventListener('keydown', this.handleKeyDown);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
 
     this.clearHoverTimer();
@@ -312,12 +306,6 @@ export class PixivPreview {
     if (!anchor.isConnected) return;
 
     const isUgoira = isUgoiraArtwork(anchor, illustId);
-    if (isUgoira && !previewSetting.enableAnimePreview) {
-      return;
-    }
-
-    // 按住 Ctrl / Meta 时不触发预览，避免与预览内的快捷键冲突。
-    if (event.ctrlKey || event.metaKey) return;
 
     this.hovered = { link: anchor, href };
 
@@ -328,7 +316,7 @@ export class PixivPreview {
       this.open(illustId, isUgoira, quickUrl);
     };
 
-    if (previewSetting.previewByKey || previewSetting.previewDelay <= 0) {
+    if (previewSetting.previewDelay <= 0) {
       open();
       return;
     }
@@ -364,19 +352,8 @@ export class PixivPreview {
 
     this.hovered = null;
 
-    if (!previewSetting.previewByKey && !this.isInsidePopup(relatedTarget)) {
+    if (!this.isInsidePopup(relatedTarget)) {
       this.close();
-    }
-  }
-
-  private handleKeyDown(event: KeyboardEvent) {
-    if (!previewSetting.previewByKey) return;
-
-    if (event.key === 'Control' || event.key === 'Meta' || event.keyCode === 17) {
-      if (!this.host) return;
-      this.setVisible(!this.visible);
-    } else if (event.key === 'Escape' && this.visible) {
-      this.setVisible(false);
     }
   }
 
@@ -384,23 +361,25 @@ export class PixivPreview {
     this.close();
 
     this.targetId = illustId;
-    this.mediaKind = isUgoira ? 'ugoira' : 'image';
+    this.mediaKind = isUgoira && previewSetting.enableAnimePreview ? 'ugoira' : 'image';
     this.page = this.pageIndexes.get(illustId) ?? 0;
-    this.showOriginal = previewSetting.previewOriginal;
     this.naturalWidth = 0;
     this.naturalHeight = 0;
     // 第 0 页才有卡片缩略图可用，翻页后用正式的 pages 数据。
     this.quickPreviewUrl = this.page === 0 ? quickPreviewUrl : '';
 
     this.createHost();
-
-    if (!previewSetting.previewByKey) this.setVisible(true);
+    this.setVisible(true);
 
     const token = ++this.loadToken;
     this.loadAbort = new AbortController();
 
     if (isUgoira) {
-      this.loadUgoira(illustId, token);
+      if (previewSetting.enableAnimePreview) {
+        this.loadUgoira(illustId, token);
+      } else {
+        this.loadUgoiraFirstFrame(illustId, token);
+      }
     } else {
       this.loadImages(illustId, token);
     }
@@ -426,7 +405,6 @@ export class PixivPreview {
           <svg viewBox="0 0 9 10" aria-hidden="true"><path d="M8,3 C8.55228475,3 9,3.44771525 9,4 L9,9 C9,9.55228475 8.55228475,10 8,10 L3,10 C2.44771525,10 2,9.55228475 2,9 L6,9 C7.1045695,9 8,8.1045695 8,7 L8,3 Z M1,1 L6,1 C6.55228475,1 7,1.44771525 7,2 L7,7 C7,7.55228475 6.55228475,8 6,8 L1,8 C0.44771525,8 0,7.55228475 0,7 L0,2 C0,1.44771525 0.44771525,1 1,1 Z"></path></svg>
           <span class="pp-page">0/0</span>
         </div>
-        <div class="pp-original">${t('preview.text.original')}</div>
         <div class="pp-progressbar"><span class="pp-progressbar-fill"></span></div>
       </div>`;
 
@@ -439,7 +417,6 @@ export class PixivPreview {
     this.errorText = shadow.querySelector('.pp-error');
     this.pageCount = shadow.querySelector('.pp-pageCount');
     this.pageText = shadow.querySelector('.pp-page');
-    this.originalBadge = shadow.querySelector('.pp-original');
 
     this.image!.addEventListener('load', this.handleImageLoad);
     this.image!.addEventListener('click', this.handleMediaClick);
@@ -667,10 +644,15 @@ export class PixivPreview {
       const pages = await getPages(illustId);
       if (!this.isCurrent(token, illustId) || !this.image) return;
 
-      // 卡片 DOM 判断可能失效：pages 里出现 _ugoiraN 时强制按动图处理。
+      // 卡片 DOM 判断可能失效：pages 里出现 _ugoiraN 时按动图处理。
       if (pages.some((page) => /ugoira\d+/i.test(page.urls.original))) {
-        this.mediaKind = 'ugoira';
-        await this.loadUgoira(illustId, token);
+        if (previewSetting.enableAnimePreview) {
+          this.mediaKind = 'ugoira';
+          await this.loadUgoira(illustId, token);
+        } else {
+          this.renderUgoiraFirstFrame(pages, illustId);
+        }
+
         return;
       }
 
@@ -700,6 +682,39 @@ export class PixivPreview {
     }
   }
 
+  private async loadUgoiraFirstFrame(illustId: string, token: number) {
+    try {
+      const pages = await getPages(illustId);
+      if (!this.isCurrent(token, illustId) || !this.image) return;
+
+      this.renderUgoiraFirstFrame(pages, illustId);
+    } catch (error) {
+      if (!this.isCurrent(token, illustId)) return;
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      this.showError(error);
+    }
+  }
+
+  private renderUgoiraFirstFrame(pages: ArtworkPage[], illustId: string) {
+    const page = pages[0];
+    if (!page) throw new Error('No preview image available.');
+
+    // 与下载动图第一帧一致：直接使用第一帧的原图地址。
+    const url = page.urls.original;
+
+    this.mediaKind = 'image';
+    this.imageData = {
+      quality: [url],
+      original: [url],
+      regular: [page.urls.regular],
+      small: [page.urls.small],
+      sizes: [{ width: page.width, height: page.height }]
+    };
+    this.page = 0;
+    this.pageIndexes.set(illustId, 0);
+    this.renderCurrentPage(true);
+  }
+
   private startUgoira(illustId: string, token: number, data: UgoiraFrames) {
     if (!this.isCurrent(token, illustId) || !this.canvas) return;
     if (this.player || !data.width || !data.height) return;
@@ -726,37 +741,19 @@ export class PixivPreview {
 
   private async loadUgoira(illustId: string, token: number) {
     try {
-      const [meta, pages] = await Promise.all([
-        getUgoiraMeta(illustId),
-        getPages(illustId).catch(() => [] as ArtworkPage[])
-      ]);
+      const meta = await getUgoiraMeta(illustId);
       if (!this.isCurrent(token, illustId) || !this.canvas) return;
 
-      const frameBaseUrl = pages[0]?.urls.original;
-      const cacheFrame = (index: number, data: UgoiraFrames) => {
-        // 预览默认使用 600x600 ZIP；只有原图预览的帧才能按 original 帧地址缓存给下载复用。
-        if (!this.showOriginal || !frameBaseUrl || !frameBaseUrl.includes('ugoira0')) return;
-
-        const blob = data.blobs[index];
-        if (!blob) return;
-
-        setCachedBlob(frameBaseUrl.replace('ugoira0', 'ugoira' + index), blob);
-      };
-
       const data = await loadUgoiraFrames(illustId, meta, {
-        source: this.showOriginal ? meta.originalSrc : meta.src,
+        source: meta.src,
         signal: this.loadAbort?.signal,
         onProgress: (progress) => {
           if (this.isCurrent(token, illustId)) this.setLoadingProgress(progress);
         },
-        onFirstFrame: (frames) => this.startUgoira(illustId, token, frames),
-        onFrame: (index, frames) => cacheFrame(index, frames)
+        onFirstFrame: (frames) => this.startUgoira(illustId, token, frames)
       });
 
       if (!this.isCurrent(token, illustId) || !this.canvas) return;
-
-      // 缓存从 zip 中解出的每一帧，下载动图时可直接复用，无需重新请求。
-      data.blobs.forEach((_, index) => cacheFrame(index, data));
 
       // 帧缓存命中或并发请求时首帧回调可能不会触发，这里兜底启动。
       if (!this.player) this.startUgoira(illustId, token, data);
@@ -784,8 +781,8 @@ export class PixivPreview {
   private renderCurrentPage(initial = false) {
     if (!this.image || !this.imageData) return;
 
-    const { quality, original } = this.imageData;
-    const url = this.showOriginal ? original[this.page] : quality[this.page];
+    const { quality } = this.imageData;
+    const url = quality[this.page];
     if (!url) return;
 
     if (initial) {
@@ -841,9 +838,7 @@ export class PixivPreview {
     const nextPage = this.page + 1;
     if (nextPage >= this.imageData.quality.length) return;
 
-    const targetUrl = this.showOriginal
-      ? this.imageData.original[nextPage]
-      : this.imageData.quality[nextPage];
+    const targetUrl = this.imageData.quality[nextPage];
 
     // 下一张直接按目标画质预加载，翻页时即可立即显示。
     void fetchBlob(targetUrl).catch(() => {});
@@ -942,18 +937,16 @@ export class PixivPreview {
   }
 
   private updateBadges() {
-    if (!this.pageCount || !this.pageText || !this.originalBadge) return;
+    if (!this.pageCount || !this.pageText) return;
 
     if (this.mediaKind === 'ugoira') {
       this.pageCount.style.display = 'none';
-      this.originalBadge.classList.remove('visible');
       return;
     }
 
     const pageCount = this.imageData?.quality.length ?? 0;
     this.pageCount.style.display = pageCount > 1 ? 'flex' : 'none';
     this.pageText.textContent = `${this.page + 1}/${pageCount}`;
-    this.originalBadge.classList.toggle('visible', this.showOriginal);
   }
 
   private handleImageLoad() {
@@ -1005,19 +998,11 @@ export class PixivPreview {
     if (this.mediaKind !== 'image' || !this.imageData) return;
 
     const { quality, original } = this.imageData;
-    const current = this.showOriginal ? original[this.page] : quality[this.page];
 
     if (event.shiftKey) {
       event.preventDefault();
-      if (current) window.open(current, '_blank');
-      return;
-    }
-
-    if (event.ctrlKey || event.metaKey) {
-      event.preventDefault();
-      this.showOriginal = !this.showOriginal;
-      previewSetting.previewOriginal = this.showOriginal;
-      this.renderCurrentPage();
+      const originalUrl = original[this.page];
+      if (originalUrl) window.open(originalUrl, '_blank');
       return;
     }
 
@@ -1119,7 +1104,6 @@ export class PixivPreview {
     this.errorText = null;
     this.pageCount = null;
     this.pageText = null;
-    this.originalBadge = null;
     this.visible = false;
     this.naturalWidth = 0;
     this.naturalHeight = 0;

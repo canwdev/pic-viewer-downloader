@@ -15,7 +15,7 @@
 - 移除 Svelte / Skeleton / Tailwind / 旧构建配置。
 - UI 层使用 Vue 3，应用以 `<pdl-app>` 自定义元素挂载到 Shadow DOM。
 - 状态管理改为 Vue `reactive` + `localStorage` 持久化（`src/lib/store/storage.ts`）。
-- 保留核心依赖：`vue`、`dexie`、`jszip`、`dayjs`、`p-queue`、`mp4-muxer`。
+- 保留核心依赖：`vue`、`dayjs`、`mp4-muxer`；已移除 `dexie`（改用原生 IndexedDB）、`jszip`（改用内置 ZIP 解析 + `DecompressionStream`）、`p-queue`（改用 `src/lib/queue.ts`）。
 
 ### 2. 仅保留 Pixiv
 
@@ -30,7 +30,7 @@
 
 - 保存至：目录模板、文件名模板、FileSystemAccess API、文件名冲突策略、标签语言、下载画质。
 - 预览：鼠标悬停预览、动图预览、延迟、Ctrl 控制、全屏、滚动锁定。
-- 下载历史：定期备份、导出 JSON / CSV、导入 JSON、清除历史。
+- 下载历史：导出 JSON（显示条数）、导入 JSON、清除历史。
 
 已删除：
 
@@ -82,7 +82,8 @@ src/
     converter/mp4.ts              # MP4 编码
     downloader/                   # 下载队列、请求、文件保存、缓存
     store/                        # 响应式持久化 store
-    db.ts                         # Dexie 下载历史
+    db.ts                         # 原生 IndexedDB 下载历史
+    queue.ts                      # 内部并发限速任务队列
     util.ts / env.ts / i18n.ts    # 通用工具、环境判断、中文文案
   locales/zh-CN.json              # 唯一语言包
   tests/                          # Vitest 测试
@@ -114,7 +115,7 @@ bunx tsc --noEmit
 ## 已知注意事项
 
 - MP4 编码依赖浏览器 WebCodecs（`VideoEncoder`、`VideoFrame`）和 `mp4-muxer`；不支持时可能回退失败或需要 ZIP 回退路径。
-- `dist/pixiv-downloader.user.js` 是构建产物且被 `.gitignore` 忽略；当前构建未压缩，行数会明显大于源码。
+- `dist/pixiv-downloader.user.js` 是构建产物且被 `.gitignore` 忽略；构建已开启 `esbuild` 压缩。
 - 修改站点注入逻辑时注意 Shadow DOM 样式通过 `?inline` 注入，不要再引用不存在的 SVG `?src` 模块。
-- 用户脚本依赖 `vite-plugin-monkey` 的 `GM_*` 注入和外部全局变量映射（`Dexie`、`JSZip`、`dayjs`）。
+- 用户脚本依赖 `vite-plugin-monkey` 的 `GM_*` 注入和外部全局变量映射（仅 `dayjs`）。
 - README 致谢中仅保留原作者 GitHub：`https://github.com/drunkg00se/Pixiv-Downloader`。

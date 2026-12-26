@@ -3,7 +3,8 @@ import { logger } from '@/lib/logger';
 import { CancelError, InvalidPostError, PermissionError, RequestError } from '@/lib/error';
 import { sleep } from '@/lib/util';
 import type { MediaMeta } from '@/sites/base/parser';
-import PQueue from 'p-queue';
+import { TaskQueue } from '@/lib/queue';
+import { getRootDownloadSignal } from '@/lib/downloader';
 import { useChannel } from './useChannel';
 import type { ReactiveValue } from '@/lib/reactiveValue';
 import { createReactiveValue } from '@/lib/reactiveValue';
@@ -109,6 +110,8 @@ type BatchDownload<
   ): Promise<void>;
   hasTask(signal: AbortSignal): boolean;
   abort(): void;
+  /** 停止后续任务，可保留一个正在等待用户手动保存的任务。 */
+  stopRemaining(preserveSignal?: AbortSignal): void;
   getConcurrency(): number;
   setConcurrency(v?: number): void;
 };
@@ -193,7 +196,9 @@ export function defineBatchDownload<
 
   let controller: AbortController | null;
   const taskControllers: Map<AbortSignal, AbortController> = new Map();
-  const downloadQueue = new PQueue({
+  let stopRequested = false;
+  let preservedSignal: AbortSignal | undefined;
+  const downloadQueue = new TaskQueue({
     concurrency: DEFAULT_CONCURRENCY,
     interval: 1100,
     intervalCap: 1
@@ -218,8 +223,29 @@ export function defineBatchDownload<
       controller && controller.abort(new CancelError());
     },
 
+    stopRemaining(preserveSignal?: AbortSignal) {
+      const rootSignal = preserveSignal ? getRootDownloadSignal(preserveSignal) : undefined;
+
+      if (stopRequested) {
+        if (rootSignal && rootSignal !== preservedSignal) {
+          taskControllers.get(rootSignal)?.abort(new CancelError());
+        }
+        return;
+      }
+
+      stopRequested = true;
+      preservedSignal = rootSignal;
+      downloadQueue.clear();
+
+      taskControllers.forEach((taskController, taskSignal) => {
+        if (taskSignal !== rootSignal) {
+          taskController.abort(new CancelError());
+        }
+      });
+    },
+
     hasTask(signal: AbortSignal) {
-      return taskControllers.has(signal);
+      return taskControllers.has(getRootDownloadSignal(signal));
     },
 
     getConcurrency(): number {
@@ -422,6 +448,9 @@ export function defineBatchDownload<
   ) {
     setDownloading(true);
 
+    stopRequested = false;
+    preservedSignal = undefined;
+
     writeLog('Info', '开始下载...');
 
     downloadQueue.start();
@@ -486,7 +515,7 @@ export function defineBatchDownload<
       await dispatchDownload(generator, filterInGenerator, signal);
 
       // retry failed downloads
-      if (batchDownloaderState.retryFailed && (failedIdTasks.length || failedMetaTasks.length)) {
+      if (!stopRequested && batchDownloaderState.retryFailed && (failedIdTasks.length || failedMetaTasks.length)) {
         if (failedIdTasks.length) {
           generator = getIdRetryGenerator(
             state.artworkCount,
@@ -619,7 +648,7 @@ export function defineBatchDownload<
         () => {
           reject(batchDownloadSignal.reason);
 
-          downloadQueue.size !== 0 && downloadQueue.clear();
+          downloadQueue.clear(batchDownloadSignal.reason);
 
           taskControllers.forEach((controller) => controller.abort(batchDownloadSignal.reason));
           taskControllers.clear();
@@ -635,10 +664,12 @@ export function defineBatchDownload<
       | IteratorResult<YieldArtwork<T>, void>
       | void;
 
-    while (
-      (result = await Promise.race([generator.next(), waitUntilDownloadReject])) &&
-      !result.done
-    ) {
+    while (!stopRequested) {
+      result = await Promise.race([generator.next(), waitUntilDownloadReject]);
+
+      if (stopRequested) break;
+      if (!result || result.done) break;
+
       batchDownloadSignal.throwIfAborted();
 
       const { total, avaliable, invalid, unavaliable } = result.value as YieldArtwork<any>;
@@ -672,6 +703,8 @@ export function defineBatchDownload<
       }
 
       for (const idOrMeta of avaliable) {
+        if (stopRequested) break;
+
         const taskController = new AbortController();
         const taskSingal = taskController.signal;
 
@@ -749,14 +782,20 @@ export function defineBatchDownload<
             },
             { signal: taskSingal }
           )
-          .catch(logger.warn)
+          .catch((error) => {
+            if (!taskSingal.aborted) logger.warn(error);
+          })
           .finally(() => {
             taskControllers.delete(taskSingal);
           });
       }
 
+      if (stopRequested) break;
+
       await Promise.race([waitUntilDownloadReject, downloadQueue.onEmpty()]);
     }
+
+    if (stopRequested) generator.return();
 
     return Promise.race([waitUntilDownloadReject, downloadQueue.onIdle()]);
   }

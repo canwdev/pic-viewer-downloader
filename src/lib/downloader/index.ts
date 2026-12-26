@@ -3,7 +3,11 @@ import { logger } from '@/lib/logger';
 import { CancelError, RequestError, TimoutError } from '@/lib/error';
 import { fileSaveAdapters } from './fileSaveAdapters';
 import { getCachedBlob, getPendingBlob } from './resourceCache';
-import PQueue from 'p-queue';
+import { TaskQueue } from '@/lib/queue';
+import {
+  EVENT_FILE_HANDLE_NOT_FOUND,
+  type FileHandleNotFoundEventDetail
+} from '@/lib/globalEvents';
 import {
   selectRootDirHandle,
   type FilenameConflictAction
@@ -12,6 +16,44 @@ import {
 type XhrResult = [Error, null] | [null, Blob];
 
 type DownloadOption = { signal?: AbortSignal; priority?: number };
+
+interface DownloadScope {
+  controllers: Map<AbortSignal, AbortController>;
+}
+
+const activeDownloadScopes = new Set<DownloadScope>();
+const signalParents = new WeakMap<AbortSignal, AbortSignal>();
+
+/** 获取下载调用链的根 signal，供批量下载识别任务。 */
+export function getRootDownloadSignal(signal: AbortSignal): AbortSignal {
+  let current = signal;
+  let parent: AbortSignal | undefined;
+
+  while ((parent = signalParents.get(current))) {
+    current = parent;
+  }
+
+  return current;
+}
+
+globalThis.addEventListener(EVENT_FILE_HANDLE_NOT_FOUND, (event) => {
+  const detail = (event as CustomEvent<FileHandleNotFoundEventDetail>).detail;
+  const signal = detail.signal;
+  if (!signal) return;
+
+  for (const scope of activeDownloadScopes) {
+    if (!scope.controllers.has(signal)) continue;
+
+    // 当前任务继续等待用户手动保存，停止同一批下载中的后续文件。
+    for (const [taskSignal, controller] of scope.controllers) {
+      if (taskSignal !== signal) {
+        controller.abort(new CancelError());
+      }
+    }
+
+    break;
+  }
+});
 
 export type DownloaderHooks = {
   onProgress?: (progress: number, config: DownloadConfig) => void;
@@ -49,7 +91,7 @@ interface IDownloader {
 class Downloader implements IDownloader {
   #DOWNLOAD_RETRY = 3;
 
-  #downloadQueue = new PQueue({ concurrency: 5, interval: 1000, intervalCap: 4 });
+  #downloadQueue = new TaskQueue({ concurrency: 5, interval: 1000, intervalCap: 4 });
 
   async updateDirHandle() {
     return (await selectRootDirHandle()).name;
@@ -237,14 +279,48 @@ class Downloader implements IDownloader {
     if (!Array.isArray(configs)) configs = [configs];
     if (configs.length < 1) return;
 
-    const downloads = configs.map((config) => {
-      return this.#dispatchDownload(config, priority, signal);
-    });
+    const scope: DownloadScope = { controllers: new Map() };
+    activeDownloadScopes.add(scope);
 
-    const downloadResult = await Promise.allSettled(downloads);
+    const onParentAbort = () => {
+      for (const controller of scope.controllers.values()) {
+        controller.abort(signal.reason);
+      }
+    };
 
-    for (const result of downloadResult) {
-      if (result.status === 'rejected') throw result.reason;
+    if (signal) {
+      if (signal.aborted) {
+        onParentAbort();
+      } else {
+        signal.addEventListener('abort', onParentAbort, { once: true });
+      }
+    }
+
+    try {
+      const downloads = configs.map((config) => {
+        const controller = new AbortController();
+        const taskSignal = controller.signal;
+
+        if (signal) {
+          signalParents.set(taskSignal, signal);
+          if (signal.aborted) controller.abort(signal.reason);
+        }
+
+        scope.controllers.set(taskSignal, controller);
+
+        return this.#dispatchDownload(config, priority, taskSignal).finally(() => {
+          scope.controllers.delete(taskSignal);
+        });
+      });
+
+      const downloadResult = await Promise.allSettled(downloads);
+
+      for (const result of downloadResult) {
+        if (result.status === 'rejected') throw result.reason;
+      }
+    } finally {
+      signal?.removeEventListener('abort', onParentAbort);
+      activeDownloadScopes.delete(scope);
     }
   }
 }

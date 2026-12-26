@@ -32,16 +32,9 @@ function exportAsJSON() {
   });
 }
 
-function exportAsCSV() {
-  return historyDb.generateCsv().then((csv) => {
-    aDownload(csv, exportFileName('csv'));
-  });
-}
-
 export function useHistoryBackup() {
   return {
     importJSON,
-    exportAsJSON,
-    exportAsCSV
+    exportAsJSON
   };
 }

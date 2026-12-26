@@ -17,6 +17,7 @@ const emit = defineEmits<{
 
 const dialogEl = ref<HTMLDialogElement>();
 const selected = ref<'save' | 'preview' | 'history'>('save');
+const buildTime = __BUILD_TIME__;
 
 const tabs = computed(() => {
   return [
@@ -62,7 +63,7 @@ onMounted(syncDialog);
   >
     <div class="pdl-modal__panel">
       <header class="pdl-modal__header">
-        <h2>Pixiv Downloader</h2>
+        <h2>Pixiv Downloader <span class="pdl-build-time">build: {{ buildTime }}</span></h2>
         <button type="button" class="pdl-icon-button" aria-label="关闭" @click="close">✖️</button>
       </header>
 

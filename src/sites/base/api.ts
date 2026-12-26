@@ -1,6 +1,6 @@
 import { RequestError } from '@/lib/error';
 import { logger } from '@/lib/logger';
-import PQueue from 'p-queue';
+import { TaskQueue } from '@/lib/queue';
 
 export interface ApiOption {
   /** per sec */
@@ -8,15 +8,15 @@ export interface ApiOption {
 }
 
 export class ApiBase {
-  private queue: PQueue;
+  private queue: TaskQueue;
   protected fetch: typeof window.fetch;
 
   constructor(option: ApiOption = { rateLimit: 4 }) {
     const { rateLimit } = option;
-    this.queue = new PQueue({ interval: 1000, intervalCap: rateLimit });
+    this.queue = new TaskQueue({ interval: 1000, intervalCap: rateLimit });
 
     this.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-      return this.queue.add(() => fetch(input, init), { throwOnTimeout: true });
+      return this.queue.add(() => fetch(input, init));
     };
   }
 
