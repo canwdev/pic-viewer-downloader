@@ -83,7 +83,7 @@ interface MediaMeta<T extends string | string[] = string> {
 - 元数据：`id`、`src`、`extendName`、`artist`、`userId`、`title`、`tags`、`tagsTranslated`、`comment`、`createDate`、`bookmarkCount` 等。
 - 多页作品：`src`/`extendName` 转为数组，页码按索引 0-based 访问。
 - 动图（ugoira）：额外取 `ugoira_meta`，`src` 为帧/资源数组，`ugoiraMeta` 保留帧时长与 ZIP 信息。
-- 批量列表：`illustMangaGenerator`、`bookmarkGenerator`、`followLatestGenerator`、`seriesGenerator`、`taggedArtworkGenerator`，通过 `checkValidity` 回调让批量面板过滤/判重。
+- 批量列表：`bookmarkGenerator`、`followLatestGenerator`、`seriesGenerator`、`taggedArtworkGenerator`，通过 `checkValidity` 回调过滤/判重。
 
 ### 下载配置（`downloadConfig.ts`）
 
@@ -105,7 +105,7 @@ interface MediaMeta<T extends string | string[] = string> {
     - 开启且完整配置 Monloader 时，整部作品和连续前 N 页走 `enqueuePixivArtwork()`（`max_items = N`）；
     - 指定页/非连续页/动图第一帧直传；
     - Monbooru 直传与 Monloader 连接可分别填写，只填其中一个也可使用。详见 `docs/save-to.md`。
-- 历史：`historyDb.add()`；整部写作品级，部分页写 `page`；动图首帧不写历史。
+- 历史：`historyDb.add()`；整部写作品级，部分页写 `page`；动图首帧不写历史；设置弹窗仅展示 Pixiv 历史，并按站点导出 / 导入 / 清理。
 
 ### 页面注入与按钮
 
@@ -142,7 +142,7 @@ interface MediaMeta<T extends string | string[] = string> {
 2. 实现 `api.ts`（继承 `ApiBase`）与 `parser.ts`（单作品解析、批量生成器、`checkValidity`）。
 3. 实现 `downloadConfig.ts`（继承 `MediaDownloadConfig`），声明模板字段、请求头（Referer/UA）与特殊媒体处理。
 4. 实现站点类（继承 `SiteInject`）：
-   - 配置 `initBatchDownloader()`：`parseMetaByArtworkId`、`downloadArtworkByMeta`、`filterOption`、`pageOption`、可选 `avatar`。
+   - 配置 `initBatchDownloader()`：`parseMetaByArtworkId`、`downloadArtworkByMeta`、`filterOption`、`pageOption`。
    - `inject()`：`super.inject()` + MutationObserver/按钮注入（+ 可选预览）。
 5. 在 `src/main.ts` 注册域名入口（若多站点，保持“按 hostname 选择站点实例”）。
 6. 添加 `zh-CN.json` 中文文案；按钮使用 Emoji。
@@ -150,7 +150,7 @@ interface MediaMeta<T extends string | string[] = string> {
    - 本地已有通用 `downloader` 可直接复用；
    - Monbooru 直传已抽出通用 `uploadConfigsToMonbooru()`（`src/lib/monbooru/upload.ts`），新站点只需按需传入 `source`、URL、folder/tags/comment 映射；Monloader 队列目前仍仅用于 Pixiv。
 8. 历史去重：
-   - `historyDb` 已支持多站点：`HistoryData.site` 标识站点，DB 键为 `site:pid`（缺省 `pixiv`）；新增站点应设置唯一的 `site` 值并传入对应站点参数。导出 / 导入包含全部站点历史。
+   - `historyDb` 已支持多站点：`HistoryData.site` 标识站点，DB 键为 `site:pid`（缺省 `pixiv`）；新增站点应设置唯一的 `site` 值并传入对应站点参数。历史导出 / 导入 / 清理按站点进行。
 9. 测试：新增站点解析/模板/URL 生成测试；运行 `bunx tsc --noEmit`、`bun run test`、`bun run build`。
 
 Twitter/X 的极简实现见 `docs/twitter-site.md`，可作为第二个站点接入示例。

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import Downloader from './Downloader/Downloader.vue';
 import Config from './Modal/Config/Config.vue';
 import ToastHost from './ToastHost.vue';
 import type { PdlAppState } from './appState';
@@ -222,11 +221,6 @@ function onDirHandleNotFound(evt: Event) {
 function onFileHandleNotFound(evt: Event) {
   const detail = (evt as CustomEvent<FileHandleNotFoundEventDetail>).detail;
 
-  if (props.state.useBatchDownload) {
-    const { downloading, hasTask } = props.state.useBatchDownload();
-    if (detail.signal && downloading.current && hasTask(detail.signal)) return;
-  }
-
   showActionToast(
     t('toast.message.file_handle_not_found'),
     t('toast.actionLabel.save'),
@@ -273,12 +267,6 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <Downloader
-    v-if="state.downloaderConfig && state.useBatchDownload"
-    :downloader-config="state.downloaderConfig"
-    :use-batch-download="state.useBatchDownload"
-  />
-
   <button
     ref="settingsButtonRef"
     type="button"

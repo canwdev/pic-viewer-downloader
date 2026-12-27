@@ -417,187 +417,6 @@
   line-height: 1;
 }
 
-.pdl-downloader-fab {
-  position: fixed;
-  top: 150px;
-  right: 16px;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  padding: 0;
-  border: 1px solid var(--pdl-border);
-  border-radius: 50%;
-  background: var(--pdl-bg);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-  overflow: hidden;
-}
-
-.pdl-downloader-avatar {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.pdl-downloader-fab-text {
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.pdl-downloader-fab-count {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(15, 23, 42, 0.55);
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.pdl-downloader-menu {
-  position: fixed;
-  top: 150px;
-  right: 84px;
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: min(560px, calc(100vw - 116px));
-  max-height: min(70vh, 620px);
-  padding: 14px;
-  border: 1px solid var(--pdl-border);
-  border-radius: 10px;
-  background: var(--pdl-bg);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.24);
-  overflow-y: auto;
-}
-
-.pdl-downloader-tabs {
-  display: flex;
-  gap: 4px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--pdl-border);
-}
-
-.pdl-downloader-tabs .pdl-tab {
-  text-align: center;
-}
-
-.pdl-downloader-options {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.pdl-downloader-pages {
-  display: flex;
-  gap: 8px;
-}
-
-.pdl-downloader-pages label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-.pdl-downloader-pages input {
-  width: 64px;
-  min-height: 32px;
-  padding: 4px 6px;
-  border: 1px solid var(--pdl-border);
-  border-radius: 6px;
-  background: var(--pdl-bg);
-}
-
-.pdl-downloader-status {
-  padding-top: 8px;
-  border-top: 1px solid var(--pdl-border);
-}
-
-.pdl-downloader-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.pdl-downloader-message {
-  flex: 1;
-  min-width: 160px;
-}
-
-.pdl-download-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pdl-downloader-progress {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.pdl-downloader-progress progress {
-  width: 100%;
-  height: 8px;
-  accent-color: var(--pdl-primary);
-}
-
-.pdl-downloader-tasks {
-  padding-top: 8px;
-  border-top: 1px solid var(--pdl-border);
-}
-
-.pdl-downloader-tasks ul,
-.pdl-failed ul {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.pdl-downloader-tasks li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.pdl-downloader-task-name {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.pdl-failed {
-  padding-top: 8px;
-  border-top: 1px solid var(--pdl-border);
-}
-
-.pdl-failed summary {
-  cursor: pointer;
-}
-
-.pdl-failed li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--pdl-border);
-}
-
 .pdl-field {
   display: flex;
   flex-direction: column;
@@ -613,33 +432,21 @@
   color: var(--pdl-success);
 }
 
-.pdl-history-site {
+.pdl-history-heading {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  cursor: pointer;
 }
 
-.pdl-history-list {
-  list-style: none;
-  margin: 8px 0 0;
-  padding: 0;
+.pdl-history-heading small {
+  color: var(--pdl-text-muted);
+}
+
+.pdl-history-actions {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 6px;
-  max-height: 220px;
-  overflow-y: auto;
+  margin-bottom: 8px;
 }
 
-.pdl-history-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
-}
-
-.pdl-history-list li > span {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}

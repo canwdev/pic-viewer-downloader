@@ -135,8 +135,6 @@ export type BatchDownloadConfig<
 
   onDownloadAbort?(): void;
 
-  avatar?: string | ((url: string) => string | Promise<string>);
-
   filterOption: {
     filters: {
       id: string;
@@ -175,6 +173,12 @@ export function defineBatchDownload<
   P extends PageOption<T> = PageOption<T>
 >(downloaderConfig: BatchDownloadConfig<T, P>): BatchDownloadDefinition<T, P> {
   const { requestDownload, cancelDownloadRequest, processNextDownload } = useChannel();
+
+  if (batchDownloaderStore.selectedFilters === null) {
+    batchDownloaderStore.selectedFilters = downloaderConfig.filterOption.filters
+      .filter((filter) => filter.checked)
+      .map((filter) => filter.id);
+  }
 
   let batchDownloaderState: BatchDownloaderState | null = null;
 

@@ -21,6 +21,7 @@ type TabId = 'save' | 'preview' | 'history';
 const dialogEl = ref<HTMLDialogElement>();
 const selected = ref<TabId>('save');
 const buildTime = __BUILD_TIME__;
+let backdropPointerDown = false;
 
 const tabs = computed<{ id: TabId; label: string }[]>(() => {
   const list: { id: TabId; label: string }[] = [
@@ -52,6 +53,20 @@ function onDialogClose() {
   if (props.open) emit('update:open', false);
 }
 
+function onDialogPointerDown(event: PointerEvent) {
+  backdropPointerDown = event.target === event.currentTarget;
+}
+
+function onDialogPointerCancel() {
+  backdropPointerDown = false;
+}
+
+function onDialogClick(event: MouseEvent) {
+  const clickedBackdrop = backdropPointerDown && event.target === event.currentTarget;
+  backdropPointerDown = false;
+  if (clickedBackdrop) close();
+}
+
 watch(() => props.open, syncDialog);
 onMounted(syncDialog);
 </script>
@@ -61,6 +76,9 @@ onMounted(syncDialog);
     ref="dialogEl"
     class="pdl-modal"
     @close="onDialogClose"
+    @pointerdown="onDialogPointerDown"
+    @pointercancel="onDialogPointerCancel"
+    @click="onDialogClick"
   >
     <div class="pdl-modal__panel">
       <header class="pdl-modal__header">

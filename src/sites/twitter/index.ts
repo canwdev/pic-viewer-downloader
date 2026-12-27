@@ -4,7 +4,6 @@ import { historyDb, type HistoryData } from '@/lib/db';
 import { downloader } from '@/lib/downloader';
 import { downloadSetting } from '@/lib/store/downloadSetting';
 import { clientSetting } from '@/lib/store/clientSetting';
-import { siteFeature } from '@/lib/store/siteFeature';
 import { ThumbnailBtnType, ThumbnailButton } from '@/lib/components/Button/thumbnailButton';
 import {
   formatTwitterImage,
@@ -139,7 +138,6 @@ function extractTweetMetaFromElement(
 }
 
 function maybeRevealSensitive(article: HTMLElement) {
-  if (!siteFeature.twitterAutoShowSensitive) return;
   if (article.dataset.pdlSensitiveClicked === 'true') return;
 
   const button = article.querySelector<HTMLElement>(

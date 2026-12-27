@@ -32,6 +32,39 @@ describe('multi-site history', () => {
     expect(await historyDb.has('999', 2, 'twitter')).toBe(true);
   });
 
+  test('clears history for a single site only', async () => {
+    await historyDb.clear();
+    await historyDb.add({ site: 'pixiv', pid: 1, title: 'pixiv work' });
+    await historyDb.add({ site: 'twitter', pid: '1', title: 'tweet' });
+
+    await historyDb.clearSite('pixiv');
+
+    expect(await historyDb.has(1)).toBe(false);
+    expect(await historyDb.has('1', undefined, 'twitter')).toBe(true);
+    const all = await historyDb.getAll();
+    expect(all).toHaveLength(1);
+    expect(all[0].site).toBe('twitter');
+  });
+
+  test('imports all items into the target site when specified', async () => {
+    await historyDb.clear();
+    await historyDb.import(
+      [
+        { site: 'twitter', pid: '77', title: 'tweet' },
+        { pid: 88, title: 'legacy' }
+      ],
+      'pixiv'
+    );
+
+    const all = await historyDb.getAll();
+    expect(all.map((item) => [item.site, String(item.pid)]).sort()).toEqual([
+      ['pixiv', '77'],
+      ['pixiv', '88']
+    ]);
+    expect(await historyDb.has('77', undefined, 'twitter')).toBe(false);
+    expect(await historyDb.has('77', undefined, 'pixiv')).toBe(true);
+  });
+
   test('imports items without site as pixiv and keeps explicit sites', async () => {
     await historyDb.clear();
     await historyDb.import([

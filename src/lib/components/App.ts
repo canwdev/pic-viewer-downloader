@@ -38,10 +38,7 @@ export class PdlApp extends HTMLElement {
     T extends MediaMeta<string | string[]>,
     P extends PageOption<T> = PageOption<T>
   >(config: BatchDownloadConfig<T, P>): BatchDownloadDefinition<T, P> {
-    const definition = defineBatchDownload(config);
-    this.#state.downloaderConfig = config as PdlAppState['downloaderConfig'];
-    this.#state.useBatchDownload = definition as PdlAppState['useBatchDownload'];
-    return definition;
+    return defineBatchDownload(config);
   }
 
   showSetting() {

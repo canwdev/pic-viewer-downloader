@@ -1,7 +1,6 @@
 import type {
   UgoiraMeta,
   UserPageData,
-  UserPageIllustsData,
   PreloadData,
   GlobalData,
   FollowLatest,
@@ -51,8 +50,6 @@ interface PixivParam extends Record<string, string> {
 
 interface PixivParser {
   parse(id: string, param: PixivParam): Promise<PixivMeta>;
-
-  illustMangaGenerator: ValidatedArtworkGenerator<PixivMeta, string>;
 
   followLatestGenerator: ValidatedArtworkGenerator<PixivMeta, FollowLatestMode>;
 
@@ -211,76 +208,6 @@ export const pixivParser: PixivParser = {
         illustType
       };
     }
-  },
-
-  async *illustMangaGenerator(
-    pageRange: [start: number, end: number] | null,
-    checkValidity: (meta: Partial<PixivMeta>) => Promise<boolean>,
-    userId: string
-  ) {
-    const ARTWORKS_PER_PAGE = 48;
-    const profile = await pixivApi.getUserAllProfile(userId);
-    let ids: string[] = [];
-
-    typeof profile.illusts === 'object' && ids.push(...Object.keys(profile.illusts));
-    typeof profile.manga === 'object' && ids.push(...Object.keys(profile.manga));
-    if (!ids.length) throw new Error(`User ${userId} has no illusts or mangas.`);
-
-    //Sort ids in descending order.
-    ids = ids.sort((a, b) => Number(b) - Number(a));
-
-    // select page range id
-    let sliceStart: number;
-    let sliceEnd: number;
-
-    const [startPage = null, endPage = null] = pageRange ?? [];
-    let page = startPage ?? 1;
-
-    startPage === null ? (sliceStart = 0) : (sliceStart = (startPage - 1) * ARTWORKS_PER_PAGE);
-    endPage === null ? (sliceEnd = ids.length) : (sliceEnd = endPage * ARTWORKS_PER_PAGE);
-
-    const selectedIds = ids.slice(sliceStart, sliceEnd);
-    if (!selectedIds.length) throw new RangeError(`Page ${page} exceeds the limit.`);
-
-    const baseUrl = `https://www.pixiv.net/ajax/user/${userId}/profile/illusts?`;
-    const total = selectedIds.length;
-
-    do {
-      const chunk: string[] = selectedIds.splice(0, ARTWORKS_PER_PAGE);
-      const queryStr =
-        chunk.map((id) => 'ids[]=' + id).join('&') +
-        `&work_category=illustManga&is_first_page=0&lang=ja`;
-
-      const data = await pixivApi.getJSON<UserPageIllustsData>(baseUrl + queryStr);
-      const workDatas = Object.values(data.works).sort((a, b) => Number(b.id) - Number(a.id));
-
-      const avaliable: string[] = [];
-      const invalid: string[] = [];
-      const unavaliable: string[] = [];
-
-      for (let i = 0; i < workDatas.length; i++) {
-        const work = workDatas[i];
-        const { id, isMasked } = work;
-
-        if (isMasked) {
-          unavaliable.push(String(id)); // unavaliable id is number;
-          continue;
-        }
-
-        const isValid = await checkValidity(work);
-        isValid ? avaliable.push(id) : invalid.push(id);
-      }
-
-      yield {
-        total,
-        page,
-        avaliable,
-        invalid,
-        unavaliable
-      };
-
-      page++;
-    } while (selectedIds.length > 0);
   },
 
   async *chunkGenerator(

@@ -3,33 +3,21 @@ import { onUnmounted, ref } from 'vue';
 import { getHistorySite, historyDb, type HistoryItem } from '@/lib/db';
 import { useHistoryBackup } from '@/lib/useHistoryBackup';
 import { logger } from '@/lib/logger';
+import { env } from '@/lib/env';
 import { t } from '@/lib/i18n';
+
+const currentSite = env.isPixiv() ? 'pixiv' : env.isTwitter() ? 'twitter' : getHistorySite({});
 
 const { importJSON, exportAsJSON } = useHistoryBackup();
 
 const fileInput = ref<HTMLInputElement>();
-const exportJsonPending = ref(false);
-const importPending = ref(false);
-const clearPending = ref(false);
-const siteHistories = ref<{ site: string; items: HistoryItem[] }[]>([]);
+const pendingAction = ref<string | null>(null);
+const siteItems = ref<HistoryItem[]>([]);
 
 async function refreshHistory() {
   try {
     const items = await historyDb.getAll();
-    const groups = new Map<string, HistoryItem[]>();
-    for (const item of items) {
-      const site = getHistorySite(item);
-      const group = groups.get(site);
-      if (group) {
-        group.push(item);
-      } else {
-        groups.set(site, [item]);
-      }
-    }
-    siteHistories.value = Array.from(groups, ([site, siteItems]) => ({
-      site,
-      items: siteItems
-    })).sort((a, b) => a.site.localeCompare(b.site));
+    siteItems.value = items.filter((item) => getHistorySite(item) === currentSite);
   } catch (error) {
     logger.error(error);
   }
@@ -47,8 +35,8 @@ const unsubscribe = historyDb.subscribe(() => {
 
 onUnmounted(unsubscribe);
 
-async function runWithPending(pending: { value: boolean }, fn: () => Promise<unknown>) {
-  pending.value = true;
+async function runWithPending(key: string, fn: () => Promise<unknown>) {
+  pendingAction.value = key;
   try {
     await fn();
     await refreshHistory();
@@ -56,8 +44,19 @@ async function runWithPending(pending: { value: boolean }, fn: () => Promise<unk
     logger.error(error);
     alert(error);
   } finally {
-    pending.value = false;
+    pendingAction.value = null;
   }
+}
+
+async function exportHistory() {
+  await runWithPending(`${currentSite}:export`, () => exportAsJSON(currentSite));
+}
+
+function triggerImport() {
+  const input = fileInput.value;
+  if (!input) return;
+  input.value = '';
+  input.click();
 }
 
 async function onImportFile(event: Event) {
@@ -65,91 +64,59 @@ async function onImportFile(event: Event) {
   const file = input.files?.[0];
   if (!file) return;
 
-  await runWithPending(importPending, () => importJSON(file));
+  await runWithPending(`${currentSite}:import`, () => importJSON(file, currentSite));
   input.value = '';
 }
 
 async function clearHistory() {
-  if (!confirm(t('setting.history.text.confirm_clear_history'))) return;
-  await runWithPending(clearPending, () => historyDb.clear());
+  const message = t('setting.history.text.confirm_clear_site_history').replace(
+    '{site}',
+    siteLabel(currentSite)
+  );
+  if (!confirm(message)) return;
+  await runWithPending(`${currentSite}:clear`, () => historyDb.clearSite(currentSite));
 }
 </script>
 
 <template>
   <div class="pdl-stack">
-    <section>
-      <h3>{{ t('setting.history.label.sites') }}</h3>
-      <div class="pdl-card">
-        <template v-if="siteHistories.length">
-          <details v-for="group in siteHistories" :key="group.site">
-            <summary class="pdl-history-site">
-              <span>{{ siteLabel(group.site) }}</span>
-              <small>{{
-                t('setting.history.count').replace('{count}', String(group.items.length))
-              }}</small>
-            </summary>
-            <ul class="pdl-history-list">
-              <li v-for="item in group.items" :key="`${group.site}:${item.pid}`">
-                <span>{{ item.title || item.user || String(item.pid) }}</span>
-                <small>{{ item.user ? `@${item.user}` : '' }} #{{ item.pid }}</small>
-              </li>
-            </ul>
-          </details>
-        </template>
-        <small v-else>{{ t('setting.history.empty') }}</small>
-      </div>
-    </section>
+    <input
+      ref="fileInput"
+      type="file"
+      accept=".json,application/json"
+      hidden
+      @change="onImportFile"
+    />
 
     <section>
-      <h3>{{ t('setting.history.label.export') }}</h3>
+      <h3 class="pdl-history-heading">
+        <span>{{ siteLabel(currentSite) }}</span>
+        <small>{{
+          t('setting.history.count').replace('{count}', String(siteItems.length))
+        }}</small>
+      </h3>
       <div class="pdl-card">
-        <div class="pdl-row">
-          <span>{{ t('setting.history.options.export_as_json') }}</span>
+        <div class="pdl-history-actions">
           <button
             type="button"
             class="pdl-button"
-            :disabled="exportJsonPending"
-            @click="runWithPending(exportJsonPending, exportAsJSON)"
+            :disabled="!!pendingAction || !siteItems.length"
+            @click="exportHistory"
           >
             📤 {{ t('setting.history.button.export') }}
           </button>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h3>{{ t('setting.history.label.import') }}</h3>
-      <div class="pdl-card">
-        <div class="pdl-row">
-          <span>{{ t('setting.history.options.import_json') }}</span>
-          <input
-            ref="fileInput"
-            type="file"
-            accept=".json,application/json"
-            hidden
-            @change="onImportFile"
-          />
           <button
             type="button"
             class="pdl-button"
-            :disabled="importPending"
-            @click="fileInput?.click()"
+            :disabled="!!pendingAction"
+            @click="triggerImport"
           >
             📥 {{ t('setting.history.button.import') }}
           </button>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <h3>{{ t('setting.history.label.clear') }}</h3>
-      <div class="pdl-card">
-        <div class="pdl-row">
-          <span>{{ t('setting.history.options.clear_history') }}</span>
           <button
             type="button"
             class="pdl-button pdl-button--danger"
-            :disabled="clearPending"
+            :disabled="!!pendingAction || !siteItems.length"
             @click="clearHistory"
           >
             🗑️ {{ t('setting.history.button.clear') }}

@@ -118,19 +118,6 @@ watch(
       </div>
     </section>
 
-    <section v-if="env.isTwitter()">
-      <h3>{{ t('setting.twitter.title') }}</h3>
-      <div class="pdl-card">
-        <label class="pdl-row">
-          <span class="pdl-row__text">
-            <span>{{ t('setting.twitter.auto_show_sensitive') }}</span>
-            <small>{{ t('setting.twitter.auto_show_sensitive_tips') }}</small>
-          </span>
-          <input v-model="siteFeature.twitterAutoShowSensitive" type="checkbox" />
-        </label>
-      </div>
-    </section>
-
     <template v-if="downloadSetting.saveDestination === 'local'">
       <section>
         <h3>{{ t('setting.save_to.label.directory') }}</h3>

@@ -13,22 +13,6 @@ export enum IllustType {
   ugoira
 }
 
-export interface UserData {
-  userId: string;
-  name: string;
-  image: string;
-  imageBig: string;
-  premium: boolean;
-  isFollowed: boolean;
-  isMypixiv: boolean;
-  isBlocking: boolean;
-  background: null | string;
-  sketchLiveId: null;
-  partial: number;
-  sketchLives: [];
-  commission: null;
-}
-
 export interface TagItem {
   /**标签名字 */
   tag: string;
@@ -167,26 +151,6 @@ export interface UserPageData {
   total: number;
   zoneConfig: ZoneDataCommon;
   extraData: ExtraDataCommon;
-}
-
-export interface UserPageIllustsData {
-  works: Record<string, UserPageWorksItem>;
-  zoneConfig: ZoneDataCommon;
-  extraData: ExtraDataCommon;
-}
-
-export interface AllProfile {
-  illusts: Record<string, null> | never[];
-  manga: Record<string, null> | never[];
-  novels: Record<string, null> | never[];
-  mangaSeries: Record<string, null> | never[];
-  pickup: any[];
-  bookmarkCount: {
-    public: Record<string, number>;
-    private: Record<string, number>;
-  };
-  externalSiteWorksStatus: Record<string, boolean>;
-  request: any;
 }
 
 export interface GlobalData {

@@ -34,11 +34,6 @@
         "filename_requried": "必填"
       }
     },
-    "twitter": {
-      "title": "Twitter / X",
-      "auto_show_sensitive": "自动展开敏感内容",
-      "auto_show_sensitive_tips": "扫描推文时自动点击“显示敏感内容”"
-    },
     "quality": {
       "title": "下载画质",
       "label": {
@@ -80,7 +75,6 @@
         "twitter": "Twitter / X"
       },
       "count": "{count} 条",
-      "empty": "暂无下载历史",
       "options": {
         "export_as_json": "将下载历史导出为JSON文件",
         "import_json": "导入JSON格式下载历史",
@@ -92,7 +86,8 @@
         "clear": "清除记录"
       },
       "text": {
-        "confirm_clear_history": "真的要清除历史记录吗？"
+        "confirm_clear_history": "真的要清除历史记录吗？",
+        "confirm_clear_site_history": "真的要清除 {site} 的历史记录吗？"
       }
     }
   },
@@ -125,7 +120,6 @@
     },
     "download_type": {
       "stop": "停止",
-      "pixiv_works": "作品",
       "pixiv_bookmark": "收藏",
       "pixiv_bookmark_public": "公开收藏",
       "pixiv_bookmark_private": "不公开收藏",

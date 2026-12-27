@@ -5,8 +5,6 @@ import { IllustType, type BookmarksRest, type Category } from './types';
 import { downloader, type DownloadConfig } from '@/lib/downloader';
 import { getSelfId } from './helpers/getSelfId';
 import { regexp } from '@/lib/regExp';
-import { pixivApi } from './api';
-import { logger } from '@/lib/logger';
 import { createThumbnailBtn } from './observerCB/createThumbnailBtn';
 import { fixPixivPreviewer } from './helpers/fixPixivPreviewer';
 import { createToolbarBtn } from './observerCB/artworksPage/toolbarButton';
@@ -34,29 +32,6 @@ export class Pixiv extends SiteInject {
   private firstObserverCbRunFlag = true;
   private preview?: PixivPreview;
   protected useBatchDownload = this.app.initBatchDownloader({
-    async avatar(url: string) {
-      let userId: string;
-      let matchReg: RegExpExecArray | null;
-
-      if ((matchReg = regexp.series.exec(url))) {
-        userId = matchReg[1];
-      } else if ((matchReg = regexp.userPage.exec(url))) {
-        userId = matchReg[1] || matchReg[2];
-      } else {
-        userId = getSelfId() ?? '';
-      }
-
-      if (!userId) return '';
-
-      try {
-        const userData = await pixivApi.getUserData(userId);
-        return userData.imageBig;
-      } catch (error) {
-        logger.error(error);
-        return '';
-      }
-    },
-
     parseMetaByArtworkId: (id) => {
       const tagLang = siteFeature.tagLocale ?? PixivTagLocale.JAPANESE;
       return pixivParser.parse(id, { tagLang, type: 'api' });
@@ -157,18 +132,6 @@ export class Pixiv extends SiteInject {
         filterInGenerator: true,
         fn: (pageRange, checkValidity) => {
           return pixivParser.bookmarkGenerator(pageRange, checkValidity, getSelfId(), 'hide');
-        }
-      },
-
-      user_page_works: {
-        name: () => t('downloader.download_type.pixiv_works'),
-        match: regexp.userPage,
-        filterInGenerator: true,
-        fn: (pageRange, checkValidity) => {
-          const userIdMatch = regexp.userPage.exec(location.href)!;
-          const userId = userIdMatch[1] || userIdMatch[2];
-
-          return pixivParser.illustMangaGenerator(pageRange, checkValidity, userId);
         }
       },
 

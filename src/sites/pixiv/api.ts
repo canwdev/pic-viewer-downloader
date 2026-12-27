@@ -1,12 +1,10 @@
 import type {
   PixivAjaxResponse,
   FollowLatest,
-  AllProfile,
   UgoiraMeta,
   ArtworkPage,
   ArtworkDetail,
   FollowLatestMode,
-  UserData,
   SeriesData
 } from './types';
 import { RequestError, JsonDataError } from '@/lib/error';
@@ -46,16 +44,8 @@ class PixivApi extends ApiBase {
     return this.getJSON<FollowLatest>(`/ajax/follow_latest/illust?p=${page}&mode=${mode}&lang=jp`);
   }
 
-  getUserAllProfile(userId: string): Promise<AllProfile> {
-    return this.getJSON<AllProfile>('/ajax/user/' + userId + '/profile/all');
-  }
-
   getUgoiraMeta(illustId: string): Promise<UgoiraMeta> {
     return this.getJSON<UgoiraMeta>('/ajax/illust/' + illustId + '/ugoira_meta');
-  }
-
-  getUserData(userId: string): Promise<UserData> {
-    return this.getJSON<UserData>('/ajax/user/' + userId);
   }
 
   getSeriesData(seriesId: string, page: number): Promise<SeriesData> {

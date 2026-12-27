@@ -49,12 +49,14 @@ type Subscription = (val: HistoryCache) => void;
 
 const enum DbEvents {
   SYNC = 'db.sync',
-  CLEAR = 'db.clear'
+  CLEAR = 'db.clear',
+  DELETE_SITE = 'db.delete-site'
 }
 
 type DBEventArgsMap = {
   [DbEvents.SYNC]: CacheItem | CacheItem[];
   [DbEvents.CLEAR]: never;
+  [DbEvents.DELETE_SITE]: string;
 };
 
 const DB_NAME = 'PdlHistory';
@@ -224,9 +226,9 @@ class HistoryDb {
     await done;
   }
 
-  public async import(objArr: HistoryImportObject[]) {
+  public async import(objArr: HistoryImportObject[], targetSite?: string) {
     const historyItems = objArr.map((historyObj) => {
-      const site = getHistorySite(historyObj);
+      const site = targetSite ?? getHistorySite(historyObj);
       const key = getHistoryKey(site, historyObj.pid);
       const { page, ...rest } = historyObj;
       const item = { ...rest, site, key } as StoredHistoryItem;
@@ -274,6 +276,24 @@ class HistoryDb {
 
   public clear(): Promise<void> {
     return withStore(HISTORY_STORE, 'readwrite', (store) => requestToPromise(store.clear()));
+  }
+
+  public async clearSite(site: string): Promise<void> {
+    const db = await openDb();
+    const transaction = db.transaction(HISTORY_STORE, 'readwrite');
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore(HISTORY_STORE);
+
+    const request = store.openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+      if (!cursor) return;
+      const record = cursor.value as HistoryItem;
+      if (getHistorySite(record) === site) cursor.delete();
+      cursor.continue();
+    };
+
+    await done;
   }
 
   public getDirectoryHandle() {
@@ -362,6 +382,23 @@ class CachedHistoryDb extends HistoryDb {
       this.cache.clear();
       logger.info('clear database cache');
     });
+
+    channelEvent.on<DBEventArgsMap, DbEvents.DELETE_SITE>(DbEvents.DELETE_SITE, (site) => {
+      this.removeSiteFromCache(site);
+      logger.info('clear site database cache:', site);
+    });
+  }
+
+  protected removeSiteFromCache(site: string) {
+    const prefix = `${site}:`;
+    for (const key of this.cache.keys()) {
+      if (key.startsWith(prefix)) this.cache.delete(key);
+    }
+  }
+
+  protected clearSiteCache(site: string) {
+    this.removeSiteFromCache(site);
+    channelEvent.emit<DBEventArgsMap, DbEvents.DELETE_SITE>(DbEvents.DELETE_SITE, site);
   }
 
   protected updateCache(item: CacheItem | CacheItem[]) {
@@ -423,9 +460,9 @@ class CachedHistoryDb extends HistoryDb {
     if (cacheItem) this.updateCache(cacheItem);
   }
 
-  public async import(objArr: HistoryImportObject[]) {
+  public async import(objArr: HistoryImportObject[], targetSite?: string) {
     const cacheItems: CacheItem[] = objArr.map((historyObj) => {
-      const site = getHistorySite(historyObj);
+      const site = targetSite ?? getHistorySite(historyObj);
       return {
         key: getHistoryKey(site, historyObj.pid),
         site,
@@ -434,7 +471,7 @@ class CachedHistoryDb extends HistoryDb {
       };
     });
 
-    await super.import(objArr);
+    await super.import(objArr, targetSite);
     this.updateCache(cacheItems);
   }
 
@@ -463,6 +500,11 @@ class CachedHistoryDb extends HistoryDb {
     await super.clear();
     this.clearCache();
   }
+
+  public async clearSite(site: string): Promise<void> {
+    await super.clearSite(site);
+    this.clearSiteCache(site);
+  }
 }
 
 class ReadableHistoryDb extends CachedHistoryDb {
@@ -489,6 +531,7 @@ class ReadableHistoryDb extends CachedHistoryDb {
 
     channelEvent.on<DBEventArgsMap, DbEvents.SYNC>(DbEvents.SYNC, runSubscription);
     channelEvent.on<DBEventArgsMap, DbEvents.CLEAR>(DbEvents.CLEAR, runSubscription);
+    channelEvent.on<DBEventArgsMap, DbEvents.DELETE_SITE>(DbEvents.DELETE_SITE, runSubscription);
   }
 
   protected updateCache(item: CacheItem | CacheItem[]): void {
@@ -498,6 +541,11 @@ class ReadableHistoryDb extends CachedHistoryDb {
 
   protected clearCache(): void {
     super.clearCache();
+    this.runSubscription();
+  }
+
+  protected clearSiteCache(site: string): void {
+    super.clearSiteCache(site);
     this.runSubscription();
   }
 
