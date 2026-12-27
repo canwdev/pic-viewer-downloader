@@ -63,7 +63,7 @@ onMounted(syncDialog);
   >
     <div class="pdl-modal__panel">
       <header class="pdl-modal__header">
-        <h2>Pixiv Downloader <span class="pdl-build-time">build: {{ buildTime }}</span></h2>
+        <h2>Pic Viewer Downloader <span class="pdl-build-time">build: {{ buildTime }}</span></h2>
         <button type="button" class="pdl-icon-button" aria-label="关闭" @click="close">✖️</button>
       </header>
 

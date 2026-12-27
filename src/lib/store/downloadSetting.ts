@@ -1,10 +1,9 @@
 import { FilenameConflictAction } from '../downloader/fileSaveAdapters/fileSystemAccess';
 import { env } from '../env';
 import { replaceInvalidChar } from '../util';
-import { legacyConfig } from './legacyConfig';
 import { createPersistedStore } from './storage';
 
-export type SaveDestination = 'local' | 'monloader';
+export type SaveDestination = 'local' | 'monbooru';
 
 export type DownloadSettingState = {
   saveDestination: SaveDestination;
@@ -21,14 +20,13 @@ type DownloadSettingProto = ThisType<DownloadSettingState> & {
 };
 
 export const downloadSetting = createPersistedStore<DownloadSettingState, DownloadSettingProto>(
-  'pdl-download-setting',
+  'pvd-download-setting',
   {
     saveDestination: 'local',
-    directoryTemplate: legacyConfig.folderPattern ?? '',
-    filenameTemplate: legacyConfig.filenamePattern ?? '{id}',
-    useFileSystemAccessApi: legacyConfig.useFileSystemAccess ?? false,
-    filenameConflictAction:
-      legacyConfig.fileSystemFilenameConflictAction ?? FilenameConflictAction.SKIP
+    directoryTemplate: '',
+    filenameTemplate: '{id}',
+    useFileSystemAccessApi: false,
+    filenameConflictAction: FilenameConflictAction.SKIP
   },
   {
     get isSubpathSupported() {

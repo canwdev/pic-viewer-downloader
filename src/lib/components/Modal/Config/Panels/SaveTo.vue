@@ -112,8 +112,8 @@ watch(
             {{ t('setting.save_to.options.destination_local') }}
           </label>
           <label>
-            <input v-model="downloadSetting.saveDestination" type="radio" value="monloader" />
-            {{ t('setting.save_to.options.destination_monloader') }}
+            <input v-model="downloadSetting.saveDestination" type="radio" value="monbooru" />
+            {{ t('setting.save_to.options.destination_monbooru') }}
           </label>
         </div>
       </div>

@@ -64,7 +64,7 @@
   "options": {
     "gallery": "gallery_st",
     "folder": "pixiv/artist",
-    "via": "pixiv-downloader",
+    "via": "pic-viewer-downloader",
     "max_items": 1
   }
 }

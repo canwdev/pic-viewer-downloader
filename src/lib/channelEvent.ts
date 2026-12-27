@@ -69,4 +69,4 @@ class ChannelEvent {
   }
 }
 
-export const channelEvent = new ChannelEvent('pixiv-downloader');
+export const channelEvent = new ChannelEvent('pic-viewer-downloader');

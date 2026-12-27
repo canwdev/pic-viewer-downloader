@@ -27,9 +27,9 @@ export default defineConfig({
     monkey({
       entry: 'src/main.ts',
       userscript: {
-        name: 'Pixiv Downloader',
-        author: 'ruaruarua',
-        namespace: 'https://greasyfork.org/zh-CN/scripts/432150',
+        name: 'Pic Viewer Downloader',
+        author: 'deepseek_human',
+        namespace: 'https://github.com/canwdev/pic-viewer-downloader',
         icon: 'https://www.pixiv.net/favicon.ico',
         license: 'MIT',
         version,

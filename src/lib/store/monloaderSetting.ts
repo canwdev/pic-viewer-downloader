@@ -11,7 +11,7 @@ export type MonloaderSettingState = {
   folderTemplate: string;
 };
 
-const STORAGE_KEY = 'pdl-monloader-setting';
+const STORAGE_KEY = 'pvd-monloader-setting';
 
 const defaultState: MonloaderSettingState = {
   monloaderEnabled: false,

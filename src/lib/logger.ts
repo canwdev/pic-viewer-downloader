@@ -8,10 +8,10 @@ function getLogger() {
   const methods = ['info', 'warn', 'error'] as const;
   const style = ['color: green;', 'color: orange;', 'color: red;'];
   const logLevel = import.meta.env.DEV ? LogLevel.info : LogLevel.error;
-  const namePrefix = '[Pixiv Downlaoder] ';
+  const namePrefix = '[Pic Viewer Downloader] ';
 
   function log(level: LogLevel, args: unknown[]) {
-    if (logLevel <= level) console[methods[level]]('%c[Pixiv Downloader]', style[level], ...args);
+    if (logLevel <= level) console[methods[level]]('%c[Pic Viewer Downloader]', style[level], ...args);
   }
 
   return {

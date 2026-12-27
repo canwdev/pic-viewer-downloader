@@ -9,7 +9,7 @@ import {
 import type { PixivMeta } from './parser';
 import { renderPixivFolderTemplate } from './monloader';
 
-const MONBOORU_VIA = 'pixiv-downloader';
+const MONBOORU_VIA = 'pic-viewer-downloader';
 
 function buildTags(meta: PixivMeta): string[] {
   const tags = [...meta.tags];

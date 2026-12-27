@@ -25,7 +25,6 @@ import { t } from '@/lib/i18n';
 import { downloadSetting } from '@/lib/store/downloadSetting';
 import { PixivTagLocale, siteFeature } from '@/lib/store/siteFeature';
 import { clientSetting } from '@/lib/store/clientSetting';
-import { legacyConfig } from '@/lib/store/legacyConfig';
 import { createHomeRecommendBtn } from './observerCB/createHomeRecommendBtn';
 import { PixivPreview } from './preview';
 import { enqueuePixivArtwork, isMonloaderEnabledAndConfigured } from './monloader';
@@ -64,7 +63,7 @@ export class Pixiv extends SiteInject {
     },
 
     downloadArtworkByMeta: async (meta, signal) => {
-      if (downloadSetting.saveDestination === 'monloader') {
+      if (downloadSetting.saveDestination === 'monbooru') {
         if (isMonloaderEnabledAndConfigured()) {
           await enqueuePixivArtwork(meta, signal);
         } else {
@@ -250,16 +249,13 @@ export class Pixiv extends SiteInject {
 
   constructor() {
     if (clientSetting.version === null) {
-      downloadSetting.setDirectoryTemplate(legacyConfig.folderPattern ?? 'pixiv/{artist}');
-      downloadSetting.setFilenameTemplate(
-        legacyConfig.filenamePattern ?? '{artist}_{title}_{id}_p{page}'
-      );
+      downloadSetting.setDirectoryTemplate('pixiv/{artist}');
+      downloadSetting.setFilenameTemplate('{artist}_{title}_{id}_p{page}');
 
       siteFeature.$update((state) => {
         return {
           ...state,
-          tagLocale:
-            (legacyConfig.tagLang as PixivTagLocale | undefined) ?? PixivTagLocale.JAPANESE
+          tagLocale: PixivTagLocale.JAPANESE
         };
       });
     }
@@ -516,7 +512,7 @@ export class Pixiv extends SiteInject {
       }
     };
 
-    if (downloadSetting.saveDestination === 'monloader') {
+    if (downloadSetting.saveDestination === 'monbooru') {
       if (firstFrameOnly && isUgoira) {
         const config = new PixivDownloadConfig(pixivMeta).createFirstFrame({
           ...downloadSetting,

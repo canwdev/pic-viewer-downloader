@@ -15,7 +15,7 @@
         "tag_language": "使用的标签语言",
         "tag_language_tips": "无翻译的标签仍可能是其他语言",
         "destination_local": "本地",
-        "destination_monloader": "Monbooru"
+        "destination_monbooru": "Monbooru"
       },
       "button": {
         "choose_fsa_directory": "浏览",

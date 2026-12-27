@@ -7,7 +7,7 @@ import {
 } from '@/lib/store/monloaderSetting';
 import { replaceInvalidChar } from '@/lib/util';
 
-const MONLOADER_VIA = 'pixiv-downloader';
+const MONLOADER_VIA = 'pic-viewer-downloader';
 
 export function renderPixivFolderTemplate(template: string, meta: PixivMeta): string {
   const value = template.trim();

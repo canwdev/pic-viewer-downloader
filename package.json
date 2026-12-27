@@ -1,5 +1,5 @@
 {
-  "name": "pixiv-downloader",
+  "name": "pic-viewer-downloader",
   "private": true,
   "version": "1.13.0",
   "type": "module",

@@ -1,4 +1,4 @@
-# Pixiv Downloader
+# Pic Viewer Downloader
 
 基于 Vite + Vue 3 的极简重写版本。开发看 AGENTS.md
 
@@ -15,7 +15,7 @@
 ## 安装
 
 1. 安装用户脚本管理器，如 [Tampermonkey](https://www.tampermonkey.net/) 或 [Violentmonkey](https://violentmonkey.github.io/)。
-2. 构建或获取 `dist/pixiv-downloader.user.js` 后导入脚本管理器。
+2. 构建或获取 `dist/pic-viewer-downloader.user.js` 后导入脚本管理器。
 
 ```bash
 bun install
@@ -43,4 +43,7 @@ bun run build
 
 ## 致谢
 
-原作者 GitHub：[drunkg00se/Pixiv-Downloader](https://github.com/drunkg00se/Pixiv-Downloader)
+参考了以下开源项目：
+
+- 下载：[Pixiv-Downloader](https://github.com/drunkg00se/Pixiv-Downloader)
+- 预览：[PixivPreviewer](https://github.com/Ocrosoft/PixivPreviewer)

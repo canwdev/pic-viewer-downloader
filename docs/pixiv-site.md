@@ -100,7 +100,7 @@ interface MediaMeta<T extends string | string[] = string> {
 - `downloadArtworkByMeta(meta, signal)`：批量队列调用。
 - 两种模式：
   - 本地：`downloader.download()`。
-  - Monbooru（`downloadSetting.saveDestination === 'monloader'`，界面名 `Monbooru`）：
+  - Monbooru（`downloadSetting.saveDestination === 'monbooru'`，界面名 `Monbooru`）：
     - 默认直传 `uploadPixivConfigsToMonbooru()`；
     - 开启且完整配置 Monloader 时，整部作品和连续前 N 页走 `enqueuePixivArtwork()`（`max_items = N`）；
     - 指定页/非连续页/动图第一帧直传。详见 `docs/save-to.md`。

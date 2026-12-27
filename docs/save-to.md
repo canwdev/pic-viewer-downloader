@@ -13,7 +13,7 @@
    - **Monloader 连接（可选，下方）**：开关默认关闭；开启后显示地址、令牌（测试连接在输入框右侧）。
    - 底部：Monloader 项目链接。
 
-`downloadSetting.saveDestination` 内部值 `monloader` 对应界面 `Monbooru`（兼容旧存储，勿改名）。
+`downloadSetting.saveDestination` 内部值 `local` / `monbooru` 分别对应界面 `本地` / `Monbooru`。
 
 ## 路由
 
@@ -41,7 +41,7 @@
 1. 取 `DownloadConfig` 对应 URL，用 `fetchBlob()`（带 Pixiv Referer）获取 Blob。
 2. 有 `beforeFileSave` 时先转换（ugoira ZIP→MP4）。
 3. 调用 `uploadMonbooruImage()`（`src/lib/monbooru/client.ts`）上传；文件名取 `config.path` 最后一段。
-4. 标签：`meta.tags`，含 `R-18`/`R-18G` 时追加 `rating:explicit`；另带 `folder`、`source=pixiv`、`post_id`、`url`、`via=pixiv-downloader`、`commentary`。
+4. 标签：`meta.tags`，含 `R-18`/`R-18G` 时追加 `rating:explicit`；另带 `folder`、`source=pixiv`、`post_id`、`url`、`via=pic-viewer-downloader`、`commentary`。
 5. 进度按 `fetchBlob` 进度折算；重复上传按 200 成功处理。
 
 ### Monloader

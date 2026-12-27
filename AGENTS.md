@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本仓库是 **Pixiv Downloader** 用户脚本，已重写为 **Vite + Vue 3 + TypeScript** 极简版本。
+本仓库是 **Pic Viewer Downloader** 用户脚本，已重写为 **Vite + Vue 3 + TypeScript** 极简版本。
 
 ## 文档（以文档为准）
 
@@ -16,20 +16,21 @@
   - 保存至（本地 / Monbooru；Monbooru 含直传主路径与可选 monloader 连接）
   - 预览
   - 下载历史
-- “保存至选项”顶层只有 `本地` 与 `Monbooru` 两个选项；内部 `downloadSetting.saveDestination` 的 `monloader` 值仅为兼容旧配置而保留，界面显示为 `Monbooru`，不要重命名该内部值。
+- “保存至选项”顶层只有 `本地` 与 `Monbooru` 两个选项；`downloadSetting.saveDestination` 的内部值为 `local` / `monbooru`。
+- 不保留旧版配置迁移（旧 localStorage 兼容逻辑已移除）。
 - Monbooru 模式默认使用 **monbooru 直传**（`POST /api/v1/images`）；monloader 连接是可选项，默认关闭，只有 `monloaderEnabled && baseUrl && token` 三者齐全时才使用 monloader 队列。
 - API 令牌属于敏感信息，存于 `monloaderSetting`（优先 `GM_getValue/GM_setValue`，回退 localStorage）；不要把真实令牌写进源码、README 或文档。
 - 不恢复已删除功能：Ugoira 转换设置、按钮位置设置、Others、Feedback、Changelog、网站认证。
 - 动图（ugoira）默认转换为 **MP4**，使用默认保存目录/文件名模板，不需要额外设置。
 - 图标统一使用 **Emoji**，不要引入图标库，也不要恢复 SVG `?src` 内联方式。
 - 优先使用 Web 标准 API 和现有依赖能力，不重复造轮子。
-- README 致谢中仅保留原作者 GitHub；不要把其他 GitHub 链接写进 README。
+- README 致谢中仅列出参考的开源项目（Pixiv-Downloader、PixivPreviewer），不要出现“原作者”字样，不要加入其他 GitHub 链接。
 
 ## 常用命令
 
 ```bash
 bun install
-bun run build    # 构建 dist/pixiv-downloader.user.js
+bun run build    # 构建 dist/pic-viewer-downloader.user.js
 bun run test     # Vitest + jsdom
 bunx tsc --noEmit
 ```

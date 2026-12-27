@@ -4,6 +4,6 @@ type ClientSettingState = {
   version: string | null;
 };
 
-export const clientSetting = createPersistedStore<ClientSettingState>('pdl-client-state', {
+export const clientSetting = createPersistedStore<ClientSettingState>('pvd-client-state', {
   version: null
 });

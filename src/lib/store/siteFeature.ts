@@ -14,7 +14,7 @@ type SiteFeatureState = {
   tagLocale: PixivTagLocale | null;
 };
 
-export const siteFeature = createPersistedStore<SiteFeatureState>('pdl-site-state', {
+export const siteFeature = createPersistedStore<SiteFeatureState>('pvd-site-state', {
   downloadQuality: 'original',
   tagLocale: null
 });

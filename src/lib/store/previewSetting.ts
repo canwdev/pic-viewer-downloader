@@ -13,7 +13,7 @@ type PreviewSettingState = {
   scrollLockWhenPreview: boolean;
 };
 
-export const previewSetting = createPersistedStore<PreviewSettingState>('pdl-preview-setting', {
+export const previewSetting = createPersistedStore<PreviewSettingState>('pvd-preview-setting', {
   enablePreview: true,
   enableAnimePreview: true,
   previewDelay: 200,
