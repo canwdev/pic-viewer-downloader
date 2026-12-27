@@ -54,7 +54,7 @@ export async function enqueuePixivArtwork(
   }
 
   const url = `https://www.pixiv.net/artworks/${meta.id}`;
-  const folder = renderPixivFolderTemplate(monloaderSetting.folderTemplate, meta);
+  const folder = renderPixivFolderTemplate(monloaderSetting.monloaderFolderTemplate, meta);
 
   return enqueueUrl(
     {
@@ -63,7 +63,7 @@ export async function enqueuePixivArtwork(
     },
     url,
     {
-      gallery: monloaderSetting.gallery,
+      gallery: monloaderSetting.monloaderGallery,
       folder,
       via: MONLOADER_VIA,
       maxItems: options.maxItems

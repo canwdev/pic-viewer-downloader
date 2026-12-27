@@ -65,6 +65,17 @@
   margin-bottom: 6px;
 }
 
+.pdl-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pdl-section-header .pdl-link {
+  font-weight: 400;
+}
+
 .pdl-root small {
   display: block;
   color: var(--pdl-text-muted);

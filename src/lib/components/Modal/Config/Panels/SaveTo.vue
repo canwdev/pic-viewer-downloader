@@ -123,51 +123,51 @@ watch(
       <section>
         <h3>{{ t('setting.save_to.label.directory') }}</h3>
 
-        <label class="pdl-row">
-          <span>{{ t('setting.save_to.options.use_fsa') }}</span>
-          <input
-            v-model="downloadSetting.useFileSystemAccessApi"
-            type="checkbox"
-            :disabled="!env.isFileSystemAccessAvaliable()"
-          />
-        </label>
-
-        <div v-if="downloadSetting.useFileSystemAccessApi" class="pdl-card">
-          <div class="pdl-input-group">
+        <div class="pdl-card">
+          <label class="pdl-row">
+            <span>{{ t('setting.save_to.options.use_fsa') }}</span>
             <input
-              ref="directoryRef"
-              v-model="directory"
-              type="text"
-              :placeholder="directoryPlaceholder"
-              :disabled="!downloadSetting.isSubpathSupported"
+              v-model="downloadSetting.useFileSystemAccessApi"
+              type="checkbox"
+              :disabled="!env.isFileSystemAccessAvaliable()"
             />
-            <button type="button" :disabled="folderBtnDisabled" @click="resetFolder">
-              ↩️ {{ t('setting.save_to.button.reset') }}
-            </button>
-            <button
-              type="button"
-              class="pdl-button"
-              :disabled="folderBtnDisabled"
-              @click="applyDirectory"
-            >
-              ✅ {{ t('setting.save_to.button.apply') }}
-            </button>
-          </div>
-
-          <div class="pdl-chips">
-            <button
-              v-for="[template, description] in templateEntries"
-              :key="template"
-              type="button"
-              class="pdl-chip"
-              :disabled="!downloadSetting.isSubpathSupported"
-              @click="insertAtCursor(directoryRef, directory, `{${template}}`)"
-            >
-              {{ description }}
-            </button>
-          </div>
+          </label>
 
           <template v-if="downloadSetting.useFileSystemAccessApi">
+            <div class="pdl-input-group">
+              <input
+                ref="directoryRef"
+                v-model="directory"
+                type="text"
+                :placeholder="directoryPlaceholder"
+                :disabled="!downloadSetting.isSubpathSupported"
+              />
+              <button type="button" :disabled="folderBtnDisabled" @click="resetFolder">
+                ↩️ {{ t('setting.save_to.button.reset') }}
+              </button>
+              <button
+                type="button"
+                class="pdl-button"
+                :disabled="folderBtnDisabled"
+                @click="applyDirectory"
+              >
+                ✅ {{ t('setting.save_to.button.apply') }}
+              </button>
+            </div>
+
+            <div class="pdl-chips">
+              <button
+                v-for="[template, description] in templateEntries"
+                :key="template"
+                type="button"
+                class="pdl-chip"
+                :disabled="!downloadSetting.isSubpathSupported"
+                @click="insertAtCursor(directoryRef, directory, `{${template}}`)"
+              >
+                {{ description }}
+              </button>
+            </div>
+
             <div class="pdl-row">
               <span class="pdl-row__text">
                 <span>{{ t('setting.save_to.options.fsa_directory') }}</span>

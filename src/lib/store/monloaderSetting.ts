@@ -5,10 +5,12 @@ export type MonloaderSettingState = {
   monloaderEnabled: boolean;
   baseUrl: string;
   token: string;
+  monloaderGallery: string;
+  monloaderFolderTemplate: string;
   monbooruBaseUrl: string;
   monbooruToken: string;
-  gallery: string;
-  folderTemplate: string;
+  monbooruGallery: string;
+  monbooruFolderTemplate: string;
 };
 
 const STORAGE_KEY = 'pvd-monloader-setting';
@@ -17,10 +19,12 @@ const defaultState: MonloaderSettingState = {
   monloaderEnabled: false,
   baseUrl: 'http://127.0.0.1:8456',
   token: '',
+  monloaderGallery: '',
+  monloaderFolderTemplate: 'pixiv/{artist}',
   monbooruBaseUrl: 'http://127.0.0.1:8455',
   monbooruToken: '',
-  gallery: '',
-  folderTemplate: 'pixiv/{artist}'
+  monbooruGallery: '',
+  monbooruFolderTemplate: 'pixiv/{artist}'
 };
 
 let gmAvailable = false;
@@ -59,10 +63,12 @@ watch(
       monloaderEnabled: monloaderSetting.monloaderEnabled,
       baseUrl: monloaderSetting.baseUrl,
       token: monloaderSetting.token,
+      monloaderGallery: monloaderSetting.monloaderGallery,
+      monloaderFolderTemplate: monloaderSetting.monloaderFolderTemplate,
       monbooruBaseUrl: monloaderSetting.monbooruBaseUrl,
       monbooruToken: monloaderSetting.monbooruToken,
-      gallery: monloaderSetting.gallery,
-      folderTemplate: monloaderSetting.folderTemplate
+      monbooruGallery: monloaderSetting.monbooruGallery,
+      monbooruFolderTemplate: monloaderSetting.monbooruFolderTemplate
     };
 
     try {

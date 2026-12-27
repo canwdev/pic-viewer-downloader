@@ -13,12 +13,13 @@
 - **仅支持 Pixiv**（`https://www.pixiv.net/*`），不要重新加入其他站点适配。
 - **仅中文文案**，不做多语言；界面与日志使用 `src/locales/zh-CN.json` 与 `src/lib/i18n.ts`。
 - **极简设置**，当前仅有：
-  - 保存至（本地 / Monbooru；Monbooru 含直传主路径与可选 monloader 连接）
+  - 保存至（本地 / Monbooru；Monbooru 页面含 Monbooru 直传与 Monloader 连接设置）
   - 预览
   - 下载历史
 - “保存至选项”顶层只有 `本地` 与 `Monbooru` 两个选项；`downloadSetting.saveDestination` 的内部值为 `local` / `monbooru`。
 - 不保留旧版配置迁移（旧 localStorage 兼容逻辑已移除）。
-- Monbooru 模式默认使用 **monbooru 直传**（`POST /api/v1/images`）；monloader 连接是可选项，默认关闭，只有 `monloaderEnabled && baseUrl && token` 三者齐全时才使用 monloader 队列。
+- Monbooru 模式下 **Monbooru 直传**（`POST /api/v1/images`）与 **Monloader 连接** 可分别填写，两者互不依赖，只填写 Monloader 的地址与令牌也可使用。Monloader 开关默认关闭，只有 `monloaderEnabled && baseUrl && token` 三者齐全时才使用 Monloader 队列。
+- Monbooru 直传与 Monloader 连接的图库、目录模板分别配置，互不影响。
 - API 令牌属于敏感信息，存于 `monloaderSetting`（优先 `GM_getValue/GM_setValue`，回退 localStorage）；不要把真实令牌写进源码、README 或文档。
 - 不恢复已删除功能：Ugoira 转换设置、按钮位置设置、Others、Feedback、Changelog、网站认证。
 - 动图（ugoira）默认转换为 **MP4**，使用默认保存目录/文件名模板，不需要额外设置。
@@ -50,11 +51,11 @@ bunx tsc --noEmit
   - `Downloader/`：批量下载面板与队列。
   - `Modal/Config/`：设置弹窗（保存至、预览、下载历史）。
     - `Panels/SaveTo.vue`：顶层保存至单选、本地设置、Monbooru 面板切换。
-    - `Panels/Monloader.vue`：Monbooru 直传（主）与 Monloader 连接（可选开关）。
+    - `Panels/Monloader.vue`：Monbooru 直传与 Monloader 连接（带启用开关），各自配置图库与目录模板。
   - `Button/`、`Pixiv/`：页面注入按钮组件。
 - `src/lib/store/`：
   - `downloadSetting.ts`：本地下载设置与 `saveDestination`。
-  - `monloaderSetting.ts`：monbooru/monloader 地址、令牌、图库、目录模板、monloader 开关。
+  - `monloaderSetting.ts`：monbooru/monloader 地址、令牌、各自图库与目录模板、monloader 开关。
   - `storage.ts`：Vue `reactive` + localStorage 通用工厂。
 - `src/lib/downloader/`：下载队列、GM 请求、文件保存适配、资源缓存（`fetchBlob` 带 Pixiv Referer）。
 - `src/lib/monbooru/client.ts`：monbooru `GET /health`、`GET /api/v1/galleries`、`POST /api/v1/images`（multipart）。

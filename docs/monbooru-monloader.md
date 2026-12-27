@@ -20,19 +20,24 @@
 
 ## 插件配置（`monloaderSetting`）
 
-持久化 key：`pdl-monloader-setting`；优先 `GM_getValue/GM_setValue`，回退 localStorage。
+持久化 key：`pvd-monloader-setting`；优先 `GM_getValue/GM_setValue`，回退 localStorage。
 
 | 字段 | 说明 |
 |---|---|
-| `monbooruBaseUrl` | Monbooru 地址 |
+| `monbooruBaseUrl` | Monbooru 直传地址 |
 | `monbooruToken` | Monbooru API token（`read`+`write`） |
+| `monbooruGallery` | Monbooru 直传图库；留空用默认图库 |
+| `monbooruFolderTemplate` | Monbooru 直传子目录模板 |
 | `monloaderEnabled` | 是否启用 Monloader 连接，默认 `false` |
 | `baseUrl` | Monloader 地址 |
 | `token` | Monloader API token（`read`+`write`） |
-| `gallery` | 目标图库；留空用默认图库 |
-| `folderTemplate` | 子目录模板，支持 `{id}`、`{artist}`、`{artistID}`、`{title}`、`{tags}`、`{date}` / `{date(format)}` |
+| `monloaderGallery` | Monloader 图库；留空用默认图库 |
+| `monloaderFolderTemplate` | Monloader 子目录模板 |
 
 - 地址支持不带协议输入，自动补 `http://`；支持局域网地址。
+- 目录模板支持 `{id}`、`{artist}`、`{artistID}`、`{title}`、`{tags}`、`{date}` / `{date(format)}`。
+- Monbooru 直传与 Monloader 连接可分别填写，两者互不依赖；只填写 Monloader 的地址与令牌也能使用。
+- 两者图库（`monbooruGallery` / `monloaderGallery`）与目录模板分别配置，互不影响。
 - 只有 `monloaderEnabled && baseUrl && token` 时才会使用 Monloader。
 
 ## 接口

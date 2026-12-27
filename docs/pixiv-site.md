@@ -22,7 +22,7 @@ src/sites/pixiv/
 ├── downloadConfig.ts     # 文件名模板、多页、ugoira ZIP/MP4/首帧
 ├── types.ts              # Pixiv 数据结构与枚举
 ├── monbooru.ts           # Monbooru 直传（取 Blob → 上传）
-├── monloader.ts          # Monloader 队列（可选链路）
+├── monloader.ts          # Monloader 队列（整部 / 连续前缀）
 ├── helpers/              # 页面 DOM/ID/页码/预览修复
 ├── observerCB/           # 页面 MutationObserver 回调与按钮注入
 └── preview/              # 悬浮预览、ugoira 解帧、样式
@@ -103,7 +103,8 @@ interface MediaMeta<T extends string | string[] = string> {
   - Monbooru（`downloadSetting.saveDestination === 'monbooru'`，界面名 `Monbooru`）：
     - 默认直传 `uploadPixivConfigsToMonbooru()`；
     - 开启且完整配置 Monloader 时，整部作品和连续前 N 页走 `enqueuePixivArtwork()`（`max_items = N`）；
-    - 指定页/非连续页/动图第一帧直传。详见 `docs/save-to.md`。
+    - 指定页/非连续页/动图第一帧直传；
+    - Monbooru 直传与 Monloader 连接可分别填写，只填其中一个也可使用。详见 `docs/save-to.md`。
 - 历史：`historyDb.add()`；整部写作品级，部分页写 `page`；动图首帧不写历史。
 
 ### 页面注入与按钮

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { t } from '@/lib/i18n';
 import { testMonloaderConnection, type MonloaderGallery } from '@/lib/monloader/client';
 import {
@@ -15,7 +15,7 @@ import {
 const testing = ref(false);
 const statusMessage = ref('');
 const statusIsError = ref(false);
-const galleries = ref<MonloaderGallery[]>([]);
+const monloaderGalleries = ref<MonloaderGallery[]>([]);
 let controller: AbortController | undefined;
 
 const monbooruTesting = ref(false);
@@ -24,9 +24,16 @@ const monbooruStatusIsError = ref(false);
 const monbooruGalleries = ref<MonbooruGallery[]>([]);
 let monbooruController: AbortController | undefined;
 
-const galleryOptions = computed(() => {
+const monloaderGalleryOptions = computed(() => {
+  const names = new Set(monloaderGalleries.value.map((gallery) => gallery.name));
+  const selected = monloaderSetting.monloaderGallery.trim();
+  if (selected) names.add(selected);
+  return Array.from(names);
+});
+
+const monbooruGalleryOptions = computed(() => {
   const names = new Set(monbooruGalleries.value.map((gallery) => gallery.name));
-  const selected = monloaderSetting.gallery.trim();
+  const selected = monloaderSetting.monbooruGallery.trim();
   if (selected) names.add(selected);
   return Array.from(names);
 });
@@ -45,6 +52,26 @@ async function loadMonbooruGalleriesSilently() {
       token: monloaderSetting.monbooruToken
     });
     monbooruGalleries.value = list;
+  } catch {
+    // 静默失败，用户可点击“测试连接”查看错误
+  }
+}
+
+async function loadMonloaderGalleriesSilently() {
+  if (
+    !monloaderSetting.monloaderEnabled ||
+    !monloaderSetting.baseUrl.trim() ||
+    !monloaderSetting.token.trim()
+  ) {
+    return;
+  }
+
+  try {
+    const { galleries: list } = await testMonloaderConnection({
+      baseUrl: monloaderSetting.baseUrl,
+      token: monloaderSetting.token
+    });
+    monloaderGalleries.value = list;
   } catch {
     // 静默失败，用户可点击“测试连接”查看错误
   }
@@ -104,7 +131,7 @@ async function testConnection() {
     );
 
     monloaderSetting.baseUrl = normalizeMonloaderBaseUrl(monloaderSetting.baseUrl);
-    galleries.value = list;
+    monloaderGalleries.value = list;
 
     const version = health.version || '未知版本';
     statusMessage.value = list.length
@@ -122,7 +149,15 @@ async function testConnection() {
 
 onMounted(() => {
   void loadMonbooruGalleriesSilently();
+  void loadMonloaderGalleriesSilently();
 });
+
+watch(
+  () => monloaderSetting.monloaderEnabled,
+  (enabled) => {
+    if (enabled) void loadMonloaderGalleriesSilently();
+  }
+);
 
 onUnmounted(() => {
   controller?.abort();
@@ -133,7 +168,15 @@ onUnmounted(() => {
 <template>
   <div class="pdl-stack">
     <section>
-      <h3>{{ t('monloader.monbooru.title') }}</h3>
+      <h3 class="pdl-section-header">
+        {{ t('monloader.monbooru.title') }}
+        <a
+          class="pdl-link"
+          href="https://github.com/monbooru/monbooru"
+          target="_blank"
+          rel="noopener noreferrer"
+        >🔗 {{ t('monloader.monbooru.project') }}</a>
+      </h3>
       <div class="pdl-card">
         <small>{{ t('monloader.monbooru.tips') }}</small>
 
@@ -179,32 +222,40 @@ onUnmounted(() => {
         </small>
 
         <label class="pdl-field">
-          <span>{{ t('monloader.options.gallery') }}</span>
-          <select v-model="monloaderSetting.gallery" class="pdl-input pdl-select">
-            <option value="">{{ t('monloader.options.gallery_default') }}</option>
-            <option v-for="name in galleryOptions" :key="name" :value="name">
+          <span>{{ t('monloader.monbooru.gallery') }}</span>
+          <select v-model="monloaderSetting.monbooruGallery" class="pdl-input pdl-select">
+            <option value="">{{ t('monloader.monbooru.gallery_default') }}</option>
+            <option v-for="name in monbooruGalleryOptions" :key="name" :value="name">
               {{ name }}
             </option>
           </select>
-          <small>{{ t('monloader.options.gallery_tips') }}</small>
+          <small>{{ t('monloader.monbooru.gallery_tips') }}</small>
         </label>
 
         <label class="pdl-field">
-          <span>{{ t('monloader.options.folder_template') }}</span>
+          <span>{{ t('monloader.monbooru.folder_template') }}</span>
           <input
-            v-model="monloaderSetting.folderTemplate"
+            v-model="monloaderSetting.monbooruFolderTemplate"
             class="pdl-input"
             type="text"
             placeholder="pixiv/{artist}"
             spellcheck="false"
           />
-          <small>{{ t('monloader.options.folder_template_tips') }}</small>
+          <small>{{ t('monloader.monbooru.folder_template_tips') }}</small>
         </label>
       </div>
     </section>
 
     <section>
-      <h3>{{ t('monloader.title') }}</h3>
+      <h3 class="pdl-section-header">
+        {{ t('monloader.title') }}
+        <a
+          class="pdl-link"
+          href="https://github.com/monbooru/monloader"
+          target="_blank"
+          rel="noopener noreferrer"
+        >🔗 {{ t('monloader.project') }}</a>
+      </h3>
       <div class="pdl-card">
         <label class="pdl-row">
           <span class="pdl-row__text">
@@ -222,7 +273,7 @@ onUnmounted(() => {
               class="pdl-input"
               type="text"
               inputmode="url"
-              placeholder="http://192.168.1.10:8456"
+              placeholder="http://127.0.0.1:8456"
               spellcheck="false"
             />
             <small>{{ t('monloader.options.base_url_tips') }}</small>
@@ -255,25 +306,32 @@ onUnmounted(() => {
           >
             {{ statusMessage }}
           </small>
+
+          <label class="pdl-field">
+            <span>{{ t('monloader.options.gallery') }}</span>
+            <select v-model="monloaderSetting.monloaderGallery" class="pdl-input pdl-select">
+              <option value="">{{ t('monloader.options.gallery_default') }}</option>
+              <option v-for="name in monloaderGalleryOptions" :key="name" :value="name">
+                {{ name }}
+              </option>
+            </select>
+            <small>{{ t('monloader.options.gallery_tips') }}</small>
+          </label>
+
+          <label class="pdl-field">
+            <span>{{ t('monloader.options.folder_template') }}</span>
+            <input
+              v-model="monloaderSetting.monloaderFolderTemplate"
+              class="pdl-input"
+              type="text"
+              placeholder="pixiv/{artist}"
+              spellcheck="false"
+            />
+            <small>{{ t('monloader.options.folder_template_tips') }}</small>
+          </label>
         </template>
       </div>
     </section>
 
-    <section>
-      <h3>{{ t('monloader.link.title') }}</h3>
-      <div class="pdl-card">
-        <p>{{ t('monloader.link.text') }}</p>
-        <p>
-          <a
-            class="pdl-link"
-            href="https://github.com/monbooru/monloader"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {{ t('monloader.link.project') }}
-          </a>
-        </p>
-      </div>
-    </section>
   </div>
 </template>

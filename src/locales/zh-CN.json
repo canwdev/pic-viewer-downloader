@@ -6,7 +6,7 @@
         "directory": "保存位置",
         "filename": "文件名",
         "destination": "保存至选项",
-        "destination_tips": "选择保存到本地，或保存到 Monbooru（默认直传，可启用 monloader 连接）"
+        "destination_tips": "选择保存到本地，或保存到 Monbooru（Monbooru 与 Monloader 可分开填写，只填写一个也能使用）"
       },
       "options": {
         "use_fsa": "使用FileSystemAccess API",
@@ -157,23 +157,19 @@
     }
   },
   "monloader": {
-    "title": "Monloader 连接（可选）",
-    "link": {
-      "title": "开源项目",
-      "text": "monbooru/monloader 是 monbooru 的可选下载器；开启上方开关后，整部作品和从第 1 页开始的前 N 页可交给它下载并映射标签。",
-      "project": "GitHub：monbooru/monloader"
-    },
+    "title": "Monloader 连接",
+    "project": "monbooru/monloader",
     "options": {
       "base_url": "服务地址",
-      "base_url_tips": "支持局域网地址，例如 http://192.168.1.10:8456",
+      "base_url_tips": "支持本机或局域网地址，例如 http://127.0.0.1:8456",
       "token": "API 令牌",
       "token_tips": "在 monloader 的 Settings → Authentication 创建，需要 read 和 write 权限",
-      "gallery": "图库",
-      "gallery_tips": "选择目标图库；留空则使用 monbooru 当前默认图库",
-      "folder_template": "子目录模板",
+      "gallery": "Monloader 图库",
+      "gallery_tips": "选择 Monloader 使用的图库；留空则使用 monbooru 当前默认图库",
+      "folder_template": "Monloader 子目录模板",
       "folder_template_tips": "相对图库根目录，可用 {artist}、{id}、{title} 等占位符；留空使用默认目录",
       "enable": "启用 Monloader 连接",
-      "enable_tips": "只有开启且地址与令牌配置完整时才使用 monloader；关闭时全部直传 monbooru。",
+      "enable_tips": "开启并填写服务地址与 API 令牌后，整部作品和从第 1 页开始的前 N 页交给 Monloader 下载；不需要填写 Monbooru 的地址和令牌。",
       "gallery_default": "使用 monbooru 默认图库"
     },
     "button": {
@@ -187,12 +183,18 @@
       "whole_artwork_only": ""
     },
     "monbooru": {
-      "title": "Monbooru 直传（主要方式）",
-      "tips": "主要方式：直接上传图片到 monbooru；支持指定页、非连续页和动图第一帧，整部作品默认也直传。",
+      "title": "Monbooru 直传",
+      "project": "monbooru/monbooru",
+      "tips": "直接上传图片到 Monbooru，用于指定页、非连续页和动图第一帧；只用 Monloader 时，这里的地址和令牌可以留空。",
       "base_url": "Monbooru 地址",
-      "base_url_tips": "支持本机或局域网地址，例如 http://192.168.0.100:8455",
+      "base_url_tips": "支持本机或局域网地址，例如 http://127.0.0.1:8455",
       "token": "Monbooru API 令牌",
-      "token_tips": "需要在 monbooru 的 Settings → Authentication 创建，包含 read 和 write 权限"
+      "token_tips": "需要在 monbooru 的 Settings → Authentication 创建，包含 read 和 write 权限",
+      "gallery": "Monbooru 图库",
+      "gallery_tips": "选择 Monbooru 直传使用的图库；留空则使用 monbooru 当前默认图库",
+      "gallery_default": "使用 monbooru 默认图库",
+      "folder_template": "Monbooru 子目录模板",
+      "folder_template_tips": "相对图库根目录，可用 {artist}、{id}、{title} 等占位符；留空使用默认目录"
     }
   }
 }

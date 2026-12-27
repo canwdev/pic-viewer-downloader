@@ -33,16 +33,16 @@ export async function uploadPixivConfigsToMonbooru(
 ): Promise<void> {
   const baseUrl = normalizeMonbooruBaseUrl(monloaderSetting.monbooruBaseUrl);
   if (!baseUrl) {
-    throw new Error('请先在设置中填写 monbooru 服务地址');
+    throw new Error('当前操作需要 Monbooru 直传，请先在设置中填写 Monbooru 地址，或将保存至改为本地');
   }
   if (!monloaderSetting.monbooruToken.trim()) {
-    throw new Error('请先在设置中填写 monbooru API 令牌');
+    throw new Error('当前操作需要 Monbooru 直传，请先在设置中填写 Monbooru API 令牌，或将保存至改为本地');
   }
 
   const list = Array.isArray(configs) ? configs : [configs];
   if (!list.length) return;
 
-  const folder = renderPixivFolderTemplate(monloaderSetting.folderTemplate, meta);
+  const folder = renderPixivFolderTemplate(monloaderSetting.monbooruFolderTemplate, meta);
   const tags = buildTags(meta);
   const artworkUrl = `https://www.pixiv.net/artworks/${meta.id}`;
 
@@ -75,7 +75,7 @@ export async function uploadPixivConfigsToMonbooru(
       {
         blob,
         filename,
-        gallery: monloaderSetting.gallery,
+        gallery: monloaderSetting.monbooruGallery,
         folder,
         tags,
         source: 'pixiv',

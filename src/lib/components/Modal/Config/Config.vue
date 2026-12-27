@@ -46,10 +46,6 @@ function onDialogClose() {
   if (props.open) emit('update:open', false);
 }
 
-function onBackdropClick(event: MouseEvent) {
-  if (event.target === dialogEl.value) close();
-}
-
 watch(() => props.open, syncDialog);
 onMounted(syncDialog);
 </script>
@@ -59,7 +55,6 @@ onMounted(syncDialog);
     ref="dialogEl"
     class="pdl-modal"
     @close="onDialogClose"
-    @click="onBackdropClick"
   >
     <div class="pdl-modal__panel">
       <header class="pdl-modal__header">
