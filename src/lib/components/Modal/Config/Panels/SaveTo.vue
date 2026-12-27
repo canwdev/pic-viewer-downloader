@@ -9,6 +9,7 @@ import { PixivTagLocale, siteFeature } from '@/lib/store/siteFeature';
 import { FilenameConflictAction } from '@/lib/downloader/fileSaveAdapters/fileSystemAccess';
 import { historyDb } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import Monloader from './Monloader.vue';
 
 const props = defineProps<{
   supportedTemplate: Partial<TemplateData>;
@@ -102,41 +103,25 @@ watch(
 <template>
   <div class="pdl-stack">
     <section>
-      <h3>{{ t('setting.save_to.label.directory') }}</h3>
+      <h3>{{ t('setting.save_to.label.destination') }}</h3>
       <div class="pdl-card">
-        <div class="pdl-input-group">
-          <input
-            ref="directoryRef"
-            v-model="directory"
-            type="text"
-            :placeholder="directoryPlaceholder"
-            :disabled="!downloadSetting.isSubpathSupported"
-          />
-          <button type="button" :disabled="folderBtnDisabled" @click="resetFolder">
-            ↩️ {{ t('setting.save_to.button.reset') }}
-          </button>
-          <button
-            type="button"
-            class="pdl-button"
-            :disabled="folderBtnDisabled"
-            @click="applyDirectory"
-          >
-            ✅ {{ t('setting.save_to.button.apply') }}
-          </button>
+        <small>{{ t('setting.save_to.label.destination_tips') }}</small>
+        <div class="pdl-radio-group">
+          <label>
+            <input v-model="downloadSetting.saveDestination" type="radio" value="local" />
+            {{ t('setting.save_to.options.destination_local') }}
+          </label>
+          <label>
+            <input v-model="downloadSetting.saveDestination" type="radio" value="monloader" />
+            {{ t('setting.save_to.options.destination_monloader') }}
+          </label>
         </div>
+      </div>
+    </section>
 
-        <div class="pdl-chips">
-          <button
-            v-for="[template, description] in templateEntries"
-            :key="template"
-            type="button"
-            class="pdl-chip"
-            :disabled="!downloadSetting.isSubpathSupported"
-            @click="insertAtCursor(directoryRef, directory, `{${template}}`)"
-          >
-            {{ description }}
-          </button>
-        </div>
+    <template v-if="downloadSetting.saveDestination === 'local'">
+      <section>
+        <h3>{{ t('setting.save_to.label.directory') }}</h3>
 
         <label class="pdl-row">
           <span>{{ t('setting.save_to.options.use_fsa') }}</span>
@@ -147,138 +132,176 @@ watch(
           />
         </label>
 
-        <template v-if="downloadSetting.useFileSystemAccessApi">
-          <div class="pdl-row">
-            <span class="pdl-row__text">
-              <span>{{ t('setting.save_to.options.fsa_directory') }}</span>
-              <small>{{ directoryHandleName }}</small>
-            </span>
-            <button type="button" class="pdl-button" @click="updatefsaDir">
-              📂 {{ t('setting.save_to.button.choose_fsa_directory') }}
+        <div v-if="downloadSetting.useFileSystemAccessApi" class="pdl-card">
+          <div class="pdl-input-group">
+            <input
+              ref="directoryRef"
+              v-model="directory"
+              type="text"
+              :placeholder="directoryPlaceholder"
+              :disabled="!downloadSetting.isSubpathSupported"
+            />
+            <button type="button" :disabled="folderBtnDisabled" @click="resetFolder">
+              ↩️ {{ t('setting.save_to.button.reset') }}
+            </button>
+            <button
+              type="button"
+              class="pdl-button"
+              :disabled="folderBtnDisabled"
+              @click="applyDirectory"
+            >
+              ✅ {{ t('setting.save_to.button.apply') }}
             </button>
           </div>
 
-          <div class="pdl-row">
-            <span>{{ t('setting.save_to.options.fsa_filename_conflict') }}</span>
-            <select v-model="downloadSetting.filenameConflictAction" class="pdl-select">
-              <option :value="FilenameConflictAction.SKIP">
-                {{ t('setting.save_to.radio.filename_conflict_option_skip') }}
-              </option>
-              <option :value="FilenameConflictAction.UNIQUIFY">
-                {{ t('setting.save_to.radio.filename_conflict_option_uniquify') }}
-              </option>
-              <option :value="FilenameConflictAction.OVERWRITE">
-                {{ t('setting.save_to.radio.filename_conflict_option_overwrite') }}
-              </option>
-              <option :value="FilenameConflictAction.PROMPT">
-                {{ t('setting.save_to.radio.filename_conflict_option_prompt') }}
-              </option>
-            </select>
+          <div class="pdl-chips">
+            <button
+              v-for="[template, description] in templateEntries"
+              :key="template"
+              type="button"
+              class="pdl-chip"
+              :disabled="!downloadSetting.isSubpathSupported"
+              @click="insertAtCursor(directoryRef, directory, `{${template}}`)"
+            >
+              {{ description }}
+            </button>
           </div>
-        </template>
-      </div>
-    </section>
 
-    <section>
-      <h3>{{ t('setting.save_to.label.filename') }}</h3>
-      <div class="pdl-card">
-        <div class="pdl-input-group">
-          <input
-            ref="filenameRef"
-            v-model="filename"
-            type="text"
-            required
-            :placeholder="t('setting.save_to.placeholder.filename_requried')"
-          />
-          <button type="button" :disabled="filenameBtnDisabled" @click="resetFilename">
-            {{ t('setting.save_to.button.reset') }}
-          </button>
-          <button
-            type="button"
-            class="pdl-button"
-            :disabled="filenameBtnDisabled"
-            @click="applyFilename"
-          >
-            {{ t('setting.save_to.button.apply') }}
-          </button>
+          <template v-if="downloadSetting.useFileSystemAccessApi">
+            <div class="pdl-row">
+              <span class="pdl-row__text">
+                <span>{{ t('setting.save_to.options.fsa_directory') }}</span>
+                <small>{{ directoryHandleName }}</small>
+              </span>
+              <button type="button" class="pdl-button" @click="updatefsaDir">
+                📂 {{ t('setting.save_to.button.choose_fsa_directory') }}
+              </button>
+            </div>
+
+            <div class="pdl-row">
+              <span>{{ t('setting.save_to.options.fsa_filename_conflict') }}</span>
+              <select v-model="downloadSetting.filenameConflictAction" class="pdl-select">
+                <option :value="FilenameConflictAction.SKIP">
+                  {{ t('setting.save_to.radio.filename_conflict_option_skip') }}
+                </option>
+                <option :value="FilenameConflictAction.UNIQUIFY">
+                  {{ t('setting.save_to.radio.filename_conflict_option_uniquify') }}
+                </option>
+                <option :value="FilenameConflictAction.OVERWRITE">
+                  {{ t('setting.save_to.radio.filename_conflict_option_overwrite') }}
+                </option>
+                <option :value="FilenameConflictAction.PROMPT">
+                  {{ t('setting.save_to.radio.filename_conflict_option_prompt') }}
+                </option>
+              </select>
+            </div>
+          </template>
         </div>
+      </section>
 
-        <div class="pdl-chips">
-          <button
-            v-for="[template, description] in templateEntries"
-            :key="template"
-            type="button"
-            class="pdl-chip"
-            @click="insertAtCursor(filenameRef, filename, `{${template}}`)"
-          >
-            {{ description }}
-          </button>
+      <section>
+        <h3>{{ t('setting.save_to.label.filename') }}</h3>
+        <div class="pdl-card">
+          <div class="pdl-input-group">
+            <input
+              ref="filenameRef"
+              v-model="filename"
+              type="text"
+              required
+              :placeholder="t('setting.save_to.placeholder.filename_requried')"
+            />
+            <button type="button" :disabled="filenameBtnDisabled" @click="resetFilename">
+              {{ t('setting.save_to.button.reset') }}
+            </button>
+            <button
+              type="button"
+              class="pdl-button"
+              :disabled="filenameBtnDisabled"
+              @click="applyFilename"
+            >
+              {{ t('setting.save_to.button.apply') }}
+            </button>
+          </div>
+
+          <div class="pdl-chips">
+            <button
+              v-for="[template, description] in templateEntries"
+              :key="template"
+              type="button"
+              class="pdl-chip"
+              @click="insertAtCursor(filenameRef, filename, `{${template}}`)"
+            >
+              {{ description }}
+            </button>
+          </div>
+
+          <div v-if="env.isPixiv()" class="pdl-option">
+            <p>{{ t('setting.save_to.options.tag_language') }}</p>
+            <small>{{ t('setting.save_to.options.tag_language_tips') }}</small>
+            <div class="pdl-radio-group">
+              <label>
+                <input
+                  v-model="siteFeature.tagLocale"
+                  type="radio"
+                  :value="PixivTagLocale.JAPANESE"
+                />
+                日本語
+              </label>
+              <label>
+                <input
+                  v-model="siteFeature.tagLocale"
+                  type="radio"
+                  :value="PixivTagLocale.CHINESE"
+                />
+                简中
+              </label>
+              <label>
+                <input
+                  v-model="siteFeature.tagLocale"
+                  type="radio"
+                  :value="PixivTagLocale.TRADITIONAL_CHINESE"
+                />
+                繁中
+              </label>
+              <label>
+                <input
+                  v-model="siteFeature.tagLocale"
+                  type="radio"
+                  :value="PixivTagLocale.ENGLISH"
+                />
+                En
+              </label>
+            </div>
+          </div>
         </div>
+      </section>
 
-        <div v-if="env.isPixiv()" class="pdl-option">
-          <p>{{ t('setting.save_to.options.tag_language') }}</p>
-          <small>{{ t('setting.save_to.options.tag_language_tips') }}</small>
+      <section v-if="env.isPixiv()">
+        <h3>{{ t('setting.quality.title') }}</h3>
+        <div class="pdl-card">
+          <p>{{ t('setting.quality.options.quality_tips') }}</p>
           <div class="pdl-radio-group">
             <label>
-              <input
-                v-model="siteFeature.tagLocale"
-                type="radio"
-                :value="PixivTagLocale.JAPANESE"
-              />
-              日本語
+              <input v-model="siteFeature.downloadQuality" type="radio" value="original" />
+              {{ t('setting.quality.options.original') }}
             </label>
             <label>
-              <input
-                v-model="siteFeature.tagLocale"
-                type="radio"
-                :value="PixivTagLocale.CHINESE"
-              />
-              简中
+              <input v-model="siteFeature.downloadQuality" type="radio" value="regular" />
+              {{ t('setting.quality.options.regular') }}
             </label>
             <label>
-              <input
-                v-model="siteFeature.tagLocale"
-                type="radio"
-                :value="PixivTagLocale.TRADITIONAL_CHINESE"
-              />
-              繁中
+              <input v-model="siteFeature.downloadQuality" type="radio" value="small" />
+              {{ t('setting.quality.options.small') }}
             </label>
             <label>
-              <input
-                v-model="siteFeature.tagLocale"
-                type="radio"
-                :value="PixivTagLocale.ENGLISH"
-              />
-              En
+              <input v-model="siteFeature.downloadQuality" type="radio" value="thumb" />
+              {{ t('setting.quality.options.thumb') }}
             </label>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </template>
 
-    <section v-if="env.isPixiv()">
-      <h3>{{ t('setting.quality.title') }}</h3>
-      <div class="pdl-card">
-        <p>{{ t('setting.quality.options.quality_tips') }}</p>
-        <div class="pdl-radio-group">
-          <label>
-            <input v-model="siteFeature.downloadQuality" type="radio" value="original" />
-            {{ t('setting.quality.options.original') }}
-          </label>
-          <label>
-            <input v-model="siteFeature.downloadQuality" type="radio" value="regular" />
-            {{ t('setting.quality.options.regular') }}
-          </label>
-          <label>
-            <input v-model="siteFeature.downloadQuality" type="radio" value="small" />
-            {{ t('setting.quality.options.small') }}
-          </label>
-          <label>
-            <input v-model="siteFeature.downloadQuality" type="radio" value="thumb" />
-            {{ t('setting.quality.options.thumb') }}
-          </label>
-        </div>
-      </div>
-    </section>
+    <Monloader v-else />
   </div>
 </template>

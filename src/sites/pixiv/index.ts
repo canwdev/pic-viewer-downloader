@@ -28,6 +28,8 @@ import { clientSetting } from '@/lib/store/clientSetting';
 import { legacyConfig } from '@/lib/store/legacyConfig';
 import { createHomeRecommendBtn } from './observerCB/createHomeRecommendBtn';
 import { PixivPreview } from './preview';
+import { enqueuePixivArtwork, isMonloaderEnabledAndConfigured } from './monloader';
+import { uploadPixivConfigsToMonbooru } from './monbooru';
 
 export class Pixiv extends SiteInject {
   private firstObserverCbRunFlag = true;
@@ -62,9 +64,17 @@ export class Pixiv extends SiteInject {
     },
 
     downloadArtworkByMeta: async (meta, signal) => {
-      const downloadConfigs = this.getDownloadConfig(meta);
-
-      await downloader.download(downloadConfigs, { signal });
+      if (downloadSetting.saveDestination === 'monloader') {
+        if (isMonloaderEnabledAndConfigured()) {
+          await enqueuePixivArtwork(meta, signal);
+        } else {
+          const downloadConfigs = this.getDownloadConfig(meta);
+          await uploadPixivConfigsToMonbooru(meta, downloadConfigs, signal);
+        }
+      } else {
+        const downloadConfigs = this.getDownloadConfig(meta);
+        await downloader.download(downloadConfigs, { signal });
+      }
 
       const { comment, id, tags, artist, userId, title } = meta;
       const historyData: HistoryData = {
@@ -451,24 +461,13 @@ export class Pixiv extends SiteInject {
     const { page: pageNum, pages, firstFrameOnly, unlistedId, onProgress } = option;
 
     const tagLang = siteFeature.tagLocale ?? PixivTagLocale.JAPANESE;
+    const useTranslatedTags = !!tagLang && tagLang !== PixivTagLocale.JAPANESE;
 
     const pixivMeta: PixivMeta = !unlistedId
       ? await pixivParser.parse(id, { tagLang, type: 'api' })
       : await pixivParser.parse(unlistedId, { tagLang, type: 'unlisted' });
 
     const isUgoira = 'ugoiraMeta' in pixivMeta;
-
-    if (firstFrameOnly && isUgoira) {
-      const downloadConfig = new PixivDownloadConfig(pixivMeta).createFirstFrame({
-        ...downloadSetting,
-        useTranslatedTags: !!tagLang && tagLang !== PixivTagLocale.JAPANESE,
-        setProgress: onProgress
-      });
-
-      await downloader.download(downloadConfig, { priority: 1 });
-      return;
-    }
-
     const totalPages = isUgoira ? 1 : Array.isArray(pixivMeta.src) ? pixivMeta.src.length : 1;
 
     let selectedPages: number[] | undefined;
@@ -490,6 +489,111 @@ export class Pixiv extends SiteInject {
           throw new Error(`Page out of range. Total pages: ${totalPages}.`);
         }
       }
+    }
+
+    const { comment, tags, artist, userId, title } = pixivMeta;
+    const baseHistory: HistoryData = {
+      pid: Number(id),
+      user: artist,
+      userId: Number(userId),
+      title,
+      comment,
+      tags
+    };
+    if (unlistedId) {
+      baseHistory.unlistedId = unlistedId;
+    }
+
+    const uploadDirect = async (configs: DownloadConfig | DownloadConfig[]) => {
+      try {
+        await uploadPixivConfigsToMonbooru(pixivMeta, configs, undefined, onProgress);
+      } catch (error) {
+        this.toast({
+          message: error instanceof Error ? error.message : String(error),
+          type: 'error'
+        });
+        throw error;
+      }
+    };
+
+    if (downloadSetting.saveDestination === 'monloader') {
+      if (firstFrameOnly && isUgoira) {
+        const config = new PixivDownloadConfig(pixivMeta).createFirstFrame({
+          ...downloadSetting,
+          useTranslatedTags,
+          setProgress: onProgress
+        });
+        await uploadDirect(config);
+        return;
+      }
+
+      const useMonloader = isMonloaderEnabledAndConfigured();
+
+      if (isUgoira) {
+        if (useMonloader) {
+          await enqueuePixivArtwork(pixivMeta);
+        } else {
+          await uploadDirect(this.getDownloadConfig(pixivMeta));
+        }
+        historyDb.add(baseHistory);
+        return;
+      }
+
+      let targetPages = selectedPages;
+      if (!targetPages && pageNum !== undefined && pageNum >= 0 && pageNum < totalPages) {
+        targetPages = [pageNum];
+      }
+
+      if (!targetPages) {
+        if (useMonloader) {
+          await enqueuePixivArtwork(pixivMeta);
+        } else {
+          await uploadDirect(this.getDownloadConfig(pixivMeta));
+        }
+        historyDb.add(baseHistory);
+        return;
+      }
+
+      const isPrefix = targetPages.every((page, index) => page === index);
+
+      if (useMonloader && isPrefix) {
+        const count = targetPages.length;
+        if (count >= totalPages) {
+          await enqueuePixivArtwork(pixivMeta);
+          historyDb.add(baseHistory);
+        } else {
+          await enqueuePixivArtwork(pixivMeta, undefined, { maxItems: count });
+          for (const page of targetPages) {
+            historyDb.add({ ...baseHistory, page });
+          }
+        }
+        return;
+      }
+
+      const configs = targetPages.flatMap((page) =>
+        ([] as DownloadConfig[]).concat(this.getDownloadConfig(pixivMeta, undefined, page))
+      );
+      await uploadDirect(configs);
+
+      if (targetPages.length === totalPages) {
+        historyDb.add(baseHistory);
+      } else {
+        for (const page of targetPages) {
+          historyDb.add({ ...baseHistory, page });
+        }
+      }
+      return;
+    }
+
+    if (firstFrameOnly && isUgoira) {
+      const downloadConfig = new PixivDownloadConfig(pixivMeta).createFirstFrame({
+        ...downloadSetting,
+        useTranslatedTags,
+        setProgress: onProgress
+      });
+
+      await downloader.download(downloadConfig, { priority: 1 });
+      return;
     }
 
     let downloadConfigs: DownloadConfig | DownloadConfig[];
@@ -522,34 +626,20 @@ export class Pixiv extends SiteInject {
 
     await downloader.download(downloadConfigs, { priority: 1 });
 
-    const { comment, tags, artist, userId, title } = pixivMeta;
-    const historyData: HistoryData = {
-      pid: Number(id),
-      user: artist,
-      userId: Number(userId),
-      title,
-      comment,
-      tags
-    };
-
-    if (unlistedId) {
-      historyData.unlistedId = unlistedId;
-    }
-
     if (selectedPages) {
       if (selectedPages.length === totalPages) {
-        historyDb.add(historyData);
+        historyDb.add(baseHistory);
       } else {
         for (const page of selectedPages) {
-          historyDb.add({ ...historyData, page });
+          historyDb.add({ ...baseHistory, page });
         }
       }
     } else {
       if (pageNum !== undefined) {
-        historyData.page = Number(pageNum);
+        baseHistory.page = Number(pageNum);
       }
 
-      historyDb.add(historyData);
+      historyDb.add(baseHistory);
     }
   }
 }

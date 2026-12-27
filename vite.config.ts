@@ -36,7 +36,7 @@ export default defineConfig({
         description: '一键下载 Pixiv 各页面原图。批量下载画师作品，按作品标签下载。自定义图片文件名，保存路径。保留 / 导出下载历史。',
         match: ['https://www.pixiv.net/*'],
         noframes: true,
-        connect: ['i.pximg.net'],
+        connect: ['i.pximg.net', '*'],
         require: ['https://unpkg.com/dayjs@1.11.13/dayjs.min.js']
       },
       build: {

@@ -4,7 +4,10 @@ import { replaceInvalidChar } from '../util';
 import { legacyConfig } from './legacyConfig';
 import { createPersistedStore } from './storage';
 
+export type SaveDestination = 'local' | 'monloader';
+
 export type DownloadSettingState = {
+  saveDestination: SaveDestination;
   directoryTemplate: string;
   filenameTemplate: string;
   useFileSystemAccessApi: boolean;
@@ -20,6 +23,7 @@ type DownloadSettingProto = ThisType<DownloadSettingState> & {
 export const downloadSetting = createPersistedStore<DownloadSettingState, DownloadSettingProto>(
   'pdl-download-setting',
   {
+    saveDestination: 'local',
     directoryTemplate: legacyConfig.folderPattern ?? '',
     filenameTemplate: legacyConfig.filenamePattern ?? '{id}',
     useFileSystemAccessApi: legacyConfig.useFileSystemAccess ?? false,

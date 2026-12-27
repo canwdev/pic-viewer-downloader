@@ -575,3 +575,18 @@
   padding: 4px 0;
   border-bottom: 1px solid var(--pdl-border);
 }
+
+.pdl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pdl-link {
+  color: var(--pdl-primary);
+  word-break: break-all;
+}
+
+.pdl-success {
+  color: var(--pdl-success);
+}

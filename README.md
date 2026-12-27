@@ -1,8 +1,6 @@
 # Pixiv Downloader
 
-<img width='1080' src='https://p.sda1.dev/19/c6a3e925e3d274972c1b20c7831762cc/output-90.webp' />
-
-基于 Vite + Vue 3 的极简重写版本。
+基于 Vite + Vue 3 的极简重写版本。开发看 AGENTS.md
 
 ## 功能
 
