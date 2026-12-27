@@ -22,9 +22,12 @@
 ```bash
 bun install
 bun run build
+bun run preview
 ```
 
 ## 致谢
+
+- [monbooru/monbooru: Self-hosted local booru for a personal collection. Tag, auto-tag and search your images, videos and manga in a local Danbooru-style gallery.](https://github.com/monbooru/monbooru)
 
 参考了以下开源项目：
 
