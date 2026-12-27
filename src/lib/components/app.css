@@ -82,14 +82,12 @@
   font-size: 12px;
 }
 
-.pdl-error {
+.pdl-root .pdl-error {
   color: var(--pdl-danger);
 }
 
-.pdl-settings-button {
+.pdl-root .pdl-settings-button {
   position: fixed;
-  right: 0;
-  bottom: 120px;
   z-index: 10;
   display: flex;
   align-items: center;
@@ -98,17 +96,30 @@
   height: 40px;
   padding: 0;
   border: 1px solid var(--pdl-border);
-  border-right: 0;
-  border-radius: 8px 0 0 8px;
+  border-radius: 10px;
   background: var(--pdl-bg);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.2);
   font-size: 18px;
   line-height: 1;
-  opacity: 0.65;
+  opacity: 0.75;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   transition: opacity 0.15s;
 }
 
-.pdl-settings-button:hover {
+.pdl-root .pdl-settings-button:hover {
   opacity: 1;
+}
+
+.pdl-root .pdl-settings-button.dragging {
+  cursor: grabbing;
+  opacity: 1;
+  transition: none;
+}
+
+.pdl-root .pdl-settings-button.snapping {
+  transition: left 0.24s ease, top 0.24s ease, opacity 0.15s;
 }
 
 .pdl-modal {
@@ -308,7 +319,7 @@
   color: var(--pdl-primary-text);
 }
 
-.pdl-button--danger {
+.pdl-root .pdl-button--danger {
   border-color: var(--pdl-danger);
   background: var(--pdl-danger);
   color: #ffffff;
@@ -598,6 +609,37 @@
   word-break: break-all;
 }
 
-.pdl-success {
+.pdl-root .pdl-success {
   color: var(--pdl-success);
+}
+
+.pdl-history-site {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.pdl-history-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.pdl-history-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.pdl-history-list li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

@@ -5,8 +5,7 @@
       "label": {
         "directory": "保存位置",
         "filename": "文件名",
-        "destination": "保存至选项",
-        "destination_tips": "选择保存到本地，或保存到 Monbooru（Monbooru 与 Monloader 可分开填写，只填写一个也能使用）"
+        "destination": "保存至选项"
       },
       "options": {
         "use_fsa": "使用FileSystemAccess API",
@@ -34,6 +33,11 @@
         "need_browser_api": "请将下载模式设置为\"Browser Api\"",
         "filename_requried": "必填"
       }
+    },
+    "twitter": {
+      "title": "Twitter / X",
+      "auto_show_sensitive": "自动展开敏感内容",
+      "auto_show_sensitive_tips": "扫描推文时自动点击“显示敏感内容”"
     },
     "quality": {
       "title": "下载画质",
@@ -66,10 +70,17 @@
     "history": {
       "title": "下载历史",
       "label": {
+        "sites": "站点历史",
         "export": "导出",
         "import": "导入",
         "clear": "清理"
       },
+      "site": {
+        "pixiv": "Pixiv",
+        "twitter": "Twitter / X"
+      },
+      "count": "{count} 条",
+      "empty": "暂无下载历史",
       "options": {
         "export_as_json": "将下载历史导出为JSON文件",
         "import_json": "导入JSON格式下载历史",
@@ -154,6 +165,14 @@
       "browse": "浏览",
       "save": "保存",
       "allow_permission": "同意"
+    }
+  },
+  "twitter": {
+    "quote": {
+      "title": "选择要下载的推文",
+      "original": "原推文",
+      "quoted": "引用推文",
+      "cancel": "取消"
     }
   },
   "monloader": {

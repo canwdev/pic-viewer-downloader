@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { t } from '@/lib/i18n';
+import { env } from '@/lib/env';
 import { testMonloaderConnection, type MonloaderGallery } from '@/lib/monloader/client';
 import {
   testMonbooruConnection,
@@ -246,7 +247,7 @@ onUnmounted(() => {
       </div>
     </section>
 
-    <section>
+    <section v-if="env.isPixiv()">
       <h3 class="pdl-section-header">
         {{ t('monloader.title') }}
         <a

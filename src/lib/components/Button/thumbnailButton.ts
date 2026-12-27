@@ -28,6 +28,8 @@ export const enum ThumbnailBtnType {
   PixivPresentation = 'pixiv-presentation',
   PixivToolbar = 'pixiv-toolbar',
   PixivMangaViewer = 'pixiv-manga-viewer',
+  Twitter = 'twitter',
+  TwitterMedia = 'twitter-media',
 }
 
 export interface ThumbnailBtnProp {

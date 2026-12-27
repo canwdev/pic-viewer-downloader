@@ -1,7 +1,8 @@
 import { logger } from './logger';
 import { channelEvent } from './channelEvent';
 
-interface HistoryItemBase {
+export interface HistoryItemBase {
+  site?: string;
   pid: number | string;
   userId?: number;
   user?: string;
@@ -15,13 +16,29 @@ interface HistoryItemBase {
   source?: string;
 }
 
-type HistoryItem = HistoryItemBase & { page?: Uint8Array };
+export type HistoryItem = HistoryItemBase & { page?: Uint8Array };
 
 export type HistoryData = HistoryItemBase & { page?: number };
 
 export type HistoryImportObject = HistoryItemBase & { page?: Record<string, number> };
 
+const DEFAULT_HISTORY_SITE = 'pixiv';
+
+export function getHistorySite(item: Pick<HistoryItemBase, 'site'>): string {
+  return typeof item.site === 'string' && item.site.trim() ? item.site : DEFAULT_HISTORY_SITE;
+}
+
+export function getHistoryKey(site: string, pid: number | string): string {
+  return `${site}:${typeof pid === 'string' ? pid : String(pid)}`;
+}
+
+interface StoredHistoryItem extends HistoryItem {
+  key: string;
+}
+
 interface CacheItem {
+  key: string;
+  site: string;
   pid: number | string;
   page: Uint8Array | null;
 }
@@ -47,14 +64,33 @@ const DIRECTORY_HANDLE_NAME = 'directory-handle';
 
 let dbPromise: Promise<IDBDatabase> | undefined;
 
-function ensureStores(db: IDBDatabase) {
-  if (!db.objectStoreNames.contains(HISTORY_STORE)) {
-    db.createObjectStore(HISTORY_STORE, { keyPath: 'pid' });
-  }
-
+function ensureStores(db: IDBDatabase, transaction: IDBTransaction | null) {
   if (!db.objectStoreNames.contains(FILEHANDLE_STORE)) {
     db.createObjectStore(FILEHANDLE_STORE);
   }
+
+  if (!db.objectStoreNames.contains(HISTORY_STORE)) {
+    db.createObjectStore(HISTORY_STORE, { keyPath: 'key' });
+    return;
+  }
+
+  const oldStore = transaction?.objectStore(HISTORY_STORE);
+  if (!oldStore || oldStore.keyPath === 'key') return;
+
+  const request = oldStore.getAll();
+  request.onsuccess = () => {
+    const records = request.result as HistoryItem[];
+    db.deleteObjectStore(HISTORY_STORE);
+    const newStore = db.createObjectStore(HISTORY_STORE, { keyPath: 'key' });
+    for (const record of records) {
+      const site = getHistorySite(record);
+      newStore.put({
+        ...record,
+        site,
+        key: getHistoryKey(site, record.pid)
+      });
+    }
+  };
 }
 
 function openRaw(version?: number): Promise<IDBDatabase> {
@@ -63,7 +99,7 @@ function openRaw(version?: number): Promise<IDBDatabase> {
     const request =
       version === undefined ? indexedDB.open(DB_NAME) : indexedDB.open(DB_NAME, version);
 
-    request.onupgradeneeded = () => ensureStores(request.result);
+    request.onupgradeneeded = () => ensureStores(request.result, request.transaction);
 
     request.onsuccess = () => {
       const db = request.result;
@@ -82,10 +118,14 @@ async function openDb(): Promise<IDBDatabase> {
   dbPromise = (async () => {
     let db = await openRaw();
 
-    if (
+    const hasStores =
       db.objectStoreNames.contains(HISTORY_STORE) &&
-      db.objectStoreNames.contains(FILEHANDLE_STORE)
-    ) {
+      db.objectStoreNames.contains(FILEHANDLE_STORE);
+    const historyKeyPath = hasStores
+      ? db.transaction(HISTORY_STORE, 'readonly').objectStore(HISTORY_STORE).keyPath
+      : null;
+
+    if (hasStores && historyKeyPath === 'key') {
       return db;
     }
 
@@ -149,6 +189,9 @@ class HistoryDb {
 
   public async add(historyData: HistoryData) {
     const { pid, page } = historyData;
+    const site = getHistorySite(historyData);
+    const key = getHistoryKey(site, pid);
+    const baseItem = { ...historyData, site, key } as unknown as StoredHistoryItem;
 
     if (page !== undefined) this.throwIfInvalidNumber(page);
 
@@ -158,24 +201,24 @@ class HistoryDb {
     const store = transaction.objectStore(HISTORY_STORE);
 
     if (page !== undefined) {
-      const getRequest = store.get(pid);
+      const getRequest = store.get(key);
       getRequest.onsuccess = () => {
-        const historyItem = getRequest.result as HistoryItem | undefined;
+        const historyItem = getRequest.result as StoredHistoryItem | undefined;
 
         if (historyItem && historyItem.page === undefined) {
           // all pages have been downloaded, update artwork meta
-          delete historyData.page;
-          store.put(historyData as unknown as HistoryItem);
+          delete baseItem.page;
+          store.put(baseItem);
         } else {
           // historyItem = undefined: not downloaded
           // historyItem.page !== undefined: not fully downloaded
           const u8arr = HistoryDb.updatePageData(page, historyItem?.page);
-          store.put({ ...historyData, page: u8arr });
+          store.put({ ...baseItem, page: u8arr });
         }
       };
     } else {
       // all pages downloaded
-      store.put(historyData as unknown as HistoryItem);
+      store.put(baseItem);
     }
 
     await done;
@@ -183,12 +226,15 @@ class HistoryDb {
 
   public async import(objArr: HistoryImportObject[]) {
     const historyItems = objArr.map((historyObj) => {
-      if (historyObj.page) {
-        return { ...historyObj, page: new Uint8Array(Object.values(historyObj.page)) };
-      } else {
-        return historyObj;
+      const site = getHistorySite(historyObj);
+      const key = getHistoryKey(site, historyObj.pid);
+      const { page, ...rest } = historyObj;
+      const item = { ...rest, site, key } as StoredHistoryItem;
+      if (page) {
+        item.page = new Uint8Array(Object.values(page));
       }
-    }) as HistoryItem[];
+      return item;
+    });
 
     const db = await openDb();
     const transaction = db.transaction(HISTORY_STORE, 'readwrite');
@@ -200,12 +246,12 @@ class HistoryDb {
     await done;
   }
 
-  public async has(pid: number | string, page?: number): Promise<boolean> {
+  public async has(pid: number | string, page?: number, site = DEFAULT_HISTORY_SITE): Promise<boolean> {
     if (page === undefined) {
-      return !!(await this.get(pid));
+      return !!(await this.get(pid, site));
     } else {
       this.throwIfInvalidNumber(page);
-      const historyItem = await this.get(pid);
+      const historyItem = await this.get(pid, site);
 
       if (!historyItem) return false;
       if (!historyItem.page) return true;
@@ -213,10 +259,10 @@ class HistoryDb {
     }
   }
 
-  public get(pid: number | string): Promise<HistoryItem | undefined> {
+  public get(pid: number | string, site = DEFAULT_HISTORY_SITE): Promise<HistoryItem | undefined> {
     pid = this.throwIfInvalidNumber(pid);
     return withStore(HISTORY_STORE, 'readonly', (store) =>
-      requestToPromise(store.get(pid) as IDBRequest<HistoryItem | undefined>)
+      requestToPromise(store.get(getHistoryKey(site, pid)) as IDBRequest<HistoryItem | undefined>)
     );
   }
 
@@ -292,8 +338,9 @@ class CachedHistoryDb extends HistoryDb {
 
     let historyItem: HistoryItem;
     for (let i = 0; (historyItem = historyItems[i++]); ) {
+      const site = getHistorySite(historyItem);
       const { pid, page = null } = historyItem;
-      this.cache.set(pid + '', page);
+      this.cache.set(getHistoryKey(site, pid), page);
     }
     logger.timeEnd('loadDb');
   }
@@ -302,12 +349,12 @@ class CachedHistoryDb extends HistoryDb {
     channelEvent.on<DBEventArgsMap, DbEvents.SYNC>(DbEvents.SYNC, (items) => {
       if (Array.isArray(items)) {
         items.forEach((item) => {
-          this.cache.set(item.pid + '', item.page);
+          this.cache.set(item.key, item.page);
         });
 
         logger.info('Sync database cache:', items.length);
       } else {
-        this.cache.set(items.pid + '', items.page);
+        this.cache.set(items.key, items.page);
       }
     });
 
@@ -320,10 +367,10 @@ class CachedHistoryDb extends HistoryDb {
   protected updateCache(item: CacheItem | CacheItem[]) {
     if (Array.isArray(item)) {
       item.forEach((cache) => {
-        this.cache.set(cache.pid + '', cache.page);
+        this.cache.set(cache.key, cache.page);
       });
     } else {
-      this.cache.set(item.pid + '', item.page);
+      this.cache.set(item.key, item.page);
     }
 
     channelEvent.emit<DBEventArgsMap, DbEvents.SYNC>(DbEvents.SYNC, item);
@@ -335,57 +382,76 @@ class CachedHistoryDb extends HistoryDb {
     channelEvent.emit<DBEventArgsMap, DbEvents.CLEAR>(DbEvents.CLEAR);
   }
 
-  private async getCache(pid: number | string): Promise<CacheItem['page'] | undefined> {
+  private async getCache(
+    pid: number | string,
+    site = DEFAULT_HISTORY_SITE
+  ): Promise<CacheItem['page'] | undefined> {
     pid = this.throwIfInvalidNumber(pid);
     await this.initCachePromise;
-    return this.cache.get(pid + '');
+    return this.cache.get(getHistoryKey(site, pid));
   }
 
   public async add(historyData: HistoryData): Promise<void> {
     const { pid, page } = historyData;
+    const site = getHistorySite(historyData);
+    const key = getHistoryKey(site, pid);
+    let cacheItem: CacheItem | undefined;
 
     if (page === undefined) {
       // all pages downloaded
-      !(await this.has(pid)) && this.updateCache({ pid, page: null });
+      const cached = await this.getCache(pid, site);
+      if (cached !== null) {
+        cacheItem = { key, site, pid, page: null };
+      }
     } else {
       // only one page downloaded
       this.throwIfInvalidNumber(page);
 
-      const pageData = await this.getCache(pid);
-      if (pageData !== null) {
-        // not downloaded | not fully downloaded
-        this.updateCache({ pid, page: HistoryDb.updatePageData(page, pageData) });
-      } else {
-        this.updateCache({ pid, page: null });
-      }
+      const pageData = await this.getCache(pid, site);
+      cacheItem = {
+        key,
+        site,
+        pid,
+        page:
+          pageData !== null
+            ? HistoryDb.updatePageData(page, pageData)
+            : null
+      };
     }
 
-    return super.add(historyData);
+    await super.add(historyData);
+    if (cacheItem) this.updateCache(cacheItem);
   }
 
-  public import(objArr: HistoryImportObject[]) {
+  public async import(objArr: HistoryImportObject[]) {
     const cacheItems: CacheItem[] = objArr.map((historyObj) => {
+      const site = getHistorySite(historyObj);
       return {
+        key: getHistoryKey(site, historyObj.pid),
+        site,
         pid: historyObj.pid,
         page: historyObj.page ? new Uint8Array(Object.values(historyObj.page)) : null
       };
     });
 
+    await super.import(objArr);
     this.updateCache(cacheItems);
-
-    return super.import(objArr);
   }
 
-  public async has(pid: number | string, page?: number): Promise<boolean> {
+  public async has(
+    pid: number | string,
+    page?: number,
+    site = DEFAULT_HISTORY_SITE
+  ): Promise<boolean> {
     pid = this.throwIfInvalidNumber(pid);
     await this.initCachePromise;
 
     if (page === undefined) {
-      return this.cache.has(pid + '');
+      return this.cache.has(getHistoryKey(site, pid));
     } else {
       this.throwIfInvalidNumber(page);
 
-      const cachesData = await this.getCache(pid);
+      const cachesData = await this.getCache(pid, site);
 
       if (cachesData === undefined) return false;
       if (cachesData === null) return true;
@@ -393,9 +459,9 @@ class CachedHistoryDb extends HistoryDb {
     }
   }
 
-  public clear(): Promise<void> {
+  public async clear(): Promise<void> {
+    await super.clear();
     this.clearCache();
-    return super.clear();
   }
 }
 

@@ -52,6 +52,8 @@
 
 上传字段：`file`、`tags`（JSON 数组字符串）、`folder`、`source`、`post_id`、`url`、`via`、`commentary`（可选）、`autotag`（可选）。
 响应：`201` 新建；`200` 文件 SHA 重复并合并标签/来源（按成功处理）。
+- Pixiv：`source=pixiv`，`url` 为作品链接。
+- Twitter/X：`source=twitter`，`url` 为推文链接（仅本地 / Monbooru 直传，不使用 Monloader 队列）。
 
 ### Monloader
 

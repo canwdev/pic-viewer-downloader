@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { t } from '@/lib/i18n';
+import { env } from '@/lib/env';
 import type { TemplateData } from '@/sites/base/downloadConfig';
 import SaveTo from './Panels/SaveTo.vue';
 import PixivPreview from './Panels/PixivPreview.vue';
@@ -15,16 +16,21 @@ const emit = defineEmits<{
   (e: 'update:open', value: boolean): void;
 }>();
 
+type TabId = 'save' | 'preview' | 'history';
+
 const dialogEl = ref<HTMLDialogElement>();
-const selected = ref<'save' | 'preview' | 'history'>('save');
+const selected = ref<TabId>('save');
 const buildTime = __BUILD_TIME__;
 
-const tabs = computed(() => {
-  return [
-    { id: 'save' as const, label: t('setting.save_to.title') },
-    { id: 'preview' as const, label: t('setting.preview.title') },
-    { id: 'history' as const, label: t('setting.history.title') }
+const tabs = computed<{ id: TabId; label: string }[]>(() => {
+  const list: { id: TabId; label: string }[] = [
+    { id: 'save', label: t('setting.save_to.title') }
   ];
+  if (env.isPixiv()) {
+    list.push({ id: 'preview', label: t('setting.preview.title') });
+  }
+  list.push({ id: 'history', label: t('setting.history.title') });
+  return list;
 });
 
 function close() {

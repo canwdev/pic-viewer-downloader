@@ -1,15 +1,16 @@
 # Pic Viewer Downloader
 
-仅支持 Pixiv 的图片预览与下载用户脚本，基于 Vite + Vue 3 构建。开发说明见 `AGENTS.md`。
+支持 Pixiv 与 Twitter/X 的媒体下载用户脚本，基于 Vite + Vue 3 构建。开发说明见 `AGENTS.md`。
 
 ## 功能
 
-- 鼠标悬停预览 Pixiv 图片（多图、动图）。
-- 下载单张图片，批量下载画师作品、收藏与标签作品。
-- 保存到本地，或上传到 Monbooru / Monloader。
+- Pixiv 图片悬停预览（多图、动图）。
+- 下载 Pixiv 单张图片，批量下载画师作品、收藏与标签作品。
+- 下载 Twitter/X 推文中的图片与视频，支持引用推文选择与敏感内容自动展开。
+- 保存到本地，或上传到 Monbooru / Monloader（Twitter/X 仅本地与 Monbooru 直传）。
 - 自定义保存目录、文件名模板、标签语言与图片画质。
-- 管理下载历史：导出 / 导入 / 清除。
-- 动图自动转为 MP4。
+- 管理下载历史：按站点展示，导出 / 导入 / 清除完整多站点历史。
+- Pixiv 动图自动转为 MP4。
 
 ## 使用
 
@@ -27,3 +28,4 @@ bun run build
 
 - [Pixiv-Downloader](https://github.com/drunkg00se/Pixiv-Downloader)
 - [PixivPreviewer](https://github.com/Ocrosoft/PixivPreviewer)
+- [twitter-web-exporter](https://github.com/prinsss/twitter-web-exporter)

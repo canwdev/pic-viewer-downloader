@@ -1,43 +1,22 @@
-import dayjs from 'dayjs';
 import type { PixivMeta } from './parser';
 import { enqueueUrl } from '@/lib/monloader/client';
 import {
   monloaderSetting,
   normalizeMonloaderBaseUrl
 } from '@/lib/store/monloaderSetting';
-import { replaceInvalidChar } from '@/lib/util';
+import { renderFolderTemplate } from '@/sites/base/folderTemplate';
 
 const MONLOADER_VIA = 'pic-viewer-downloader';
 
 export function renderPixivFolderTemplate(template: string, meta: PixivMeta): string {
-  const value = template.trim();
-  if (!value) return '';
-
-  const data: Record<string, string> = {
+  return renderFolderTemplate(template, {
     id: meta.id,
     artist: meta.artist,
     artistID: meta.userId,
     title: meta.title,
-    tags: meta.tags.join('_'),
+    tags: meta.tags,
     date: meta.createDate
-  };
-
-  const rendered = value.replace(
-    /\{(id|artist|artistID|title|tags|date)(?:\(([^)]+)\))?\}/g,
-    (match, key: string, format?: string) => {
-      if (!(key in data)) return match;
-      if (key === 'date' && format) {
-        return dayjs(meta.createDate).format(format);
-      }
-      return data[key] || '';
-    }
-  );
-
-  return rendered
-    .split('/')
-    .map((segment) => replaceInvalidChar(segment))
-    .filter((segment) => segment && segment !== '.' && segment !== '..')
-    .join('/');
+  });
 }
 
 export async function enqueuePixivArtwork(

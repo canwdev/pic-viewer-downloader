@@ -7,7 +7,17 @@ import { version } from './package.json';
 import path from 'path';
 
 const __dirname = import.meta.dirname;
-const buildTime = new Date().toISOString().slice(0, 16).replace('T', ' ');
+
+function formatBuildTime(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const offset = -date.getTimezoneOffset();
+  const sign = offset >= 0 ? '+' : '-';
+  const hours = pad(Math.floor(Math.abs(offset) / 60));
+  const minutes = pad(Math.abs(offset) % 60);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())} UTC${sign}${hours}:${minutes}`;
+}
+
+const buildTime = formatBuildTime(new Date());
 
 export default defineConfig({
   build: {
@@ -33,8 +43,15 @@ export default defineConfig({
         icon: 'https://www.pixiv.net/favicon.ico',
         license: 'MIT',
         version,
-        description: '一键下载 Pixiv 各页面原图。批量下载画师作品，按作品标签下载。自定义图片文件名，保存路径。保留 / 导出下载历史。',
-        match: ['https://www.pixiv.net/*'],
+        description: '下载 Pixiv 与 Twitter/X 的图片和视频媒体，支持保存至本地或 Monbooru。',
+        match: [
+          'https://www.pixiv.net/*',
+          'https://twitter.com/*',
+          'https://x.com/*',
+          'https://mobile.x.com/*',
+          'https://mobile.twitter.com/*'
+        ],
+        'run-at': 'document-start',
         noframes: true,
         connect: ['i.pximg.net', '*'],
         require: ['https://unpkg.com/dayjs@1.11.13/dayjs.min.js']

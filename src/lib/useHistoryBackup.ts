@@ -22,7 +22,7 @@ function exportFileName(ext: string) {
     .replaceAll(' ', '_')
     .replaceAll(':', '-');
 
-  return `Pic Viewer Downloader_${location.hostname}_${now}.${ext}`;
+  return `Pic Viewer Downloader_history_${now}.${ext}`;
 }
 
 function exportAsJSON() {

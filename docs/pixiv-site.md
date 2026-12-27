@@ -148,10 +148,12 @@ interface MediaMeta<T extends string | string[] = string> {
 6. 添加 `zh-CN.json` 中文文案；按钮使用 Emoji。
 7. 接入“保存至”：
    - 本地已有通用 `downloader` 可直接复用；
-   - Monbooru/Monloader 目前 `src/sites/pixiv/monbooru.ts`、`monloader.ts` 以 `PixivMeta` 为参数且写死 `source=pixiv`；新增站点建议先抽出通用上传/入队接口（接受站点源标签、folder/tags/comment 映射与 meta → URL/页码信息），不要复制粘贴。
+   - Monbooru 直传已抽出通用 `uploadConfigsToMonbooru()`（`src/lib/monbooru/upload.ts`），新站点只需按需传入 `source`、URL、folder/tags/comment 映射；Monloader 队列目前仍仅用于 Pixiv。
 8. 历史去重：
-   - `historyDb` 当前只以 `pid`（以及可选 `page`）作键，没有站点字段；新增站点前应先扩展 `HistoryData`/DB 键（如加入 `site`）或做 ID 命名空间，避免不同站点 ID 冲突。
+   - `historyDb` 已支持多站点：`HistoryData.site` 标识站点，DB 键为 `site:pid`（缺省 `pixiv`）；新增站点应设置唯一的 `site` 值并传入对应站点参数。导出 / 导入包含全部站点历史。
 9. 测试：新增站点解析/模板/URL 生成测试；运行 `bunx tsc --noEmit`、`bun run test`、`bun run build`。
+
+Twitter/X 的极简实现见 `docs/twitter-site.md`，可作为第二个站点接入示例。
 
 ## 约定与注意事项
 

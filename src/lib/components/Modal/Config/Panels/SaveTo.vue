@@ -105,7 +105,6 @@ watch(
     <section>
       <h3>{{ t('setting.save_to.label.destination') }}</h3>
       <div class="pdl-card">
-        <small>{{ t('setting.save_to.label.destination_tips') }}</small>
         <div class="pdl-radio-group">
           <label>
             <input v-model="downloadSetting.saveDestination" type="radio" value="local" />
@@ -116,6 +115,19 @@ watch(
             {{ t('setting.save_to.options.destination_monbooru') }}
           </label>
         </div>
+      </div>
+    </section>
+
+    <section v-if="env.isTwitter()">
+      <h3>{{ t('setting.twitter.title') }}</h3>
+      <div class="pdl-card">
+        <label class="pdl-row">
+          <span class="pdl-row__text">
+            <span>{{ t('setting.twitter.auto_show_sensitive') }}</span>
+            <small>{{ t('setting.twitter.auto_show_sensitive_tips') }}</small>
+          </span>
+          <input v-model="siteFeature.twitterAutoShowSensitive" type="checkbox" />
+        </label>
       </div>
     </section>
 

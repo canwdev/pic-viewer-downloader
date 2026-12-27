@@ -65,6 +65,7 @@
 ## 注意
 
 - Monbooru 直传与 Monloader 连接可分别填写，只填写其中一个也能使用。
+- Twitter/X 仅支持本地保存或 Monbooru 直传，不支持 Monloader 队列。
 - 直传不经过 Monloader 的映射规则、黑名单和队列历史；需要完整 Monloader 流程时开启开关。
 - ugoira 整部直传先经 `createUgoiraMp4` 的 `beforeFileSave` 转 MP4；第一帧走 `createFirstFrame`。
 - 直传 `FormData` 不要手动设置 `Content-Type`。

@@ -37,5 +37,9 @@ export const env = {
 
   isPixiv() {
     return location.hostname === 'www.pixiv.net';
+  },
+
+  isTwitter() {
+    return ['twitter.com', 'x.com', 'mobile.x.com', 'mobile.twitter.com'].includes(location.hostname);
   }
 };

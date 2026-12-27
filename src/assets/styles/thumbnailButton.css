@@ -111,6 +111,47 @@
   left: auto;
 }
 
+:host([data-type='twitter']) .pdl-thumbnail {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  color: rgb(83, 100, 113);
+  background-color: transparent;
+  backdrop-filter: none;
+  z-index: auto;
+}
+
+:host([data-type='twitter']) .pdl-thumbnail:hover {
+  color: rgb(29, 155, 240);
+  background-color: rgba(29, 155, 240, 0.1);
+}
+
+:host([data-type='twitter-media']) {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+}
+
+:host([data-type='twitter-media']) .pdl-thumbnail {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  color: #fff;
+  background-color: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+:host([data-type='twitter-media']) .pdl-thumbnail:hover {
+  background-color: rgba(15, 23, 42, 0.85);
+}
+
 :host([data-status]) .pdl-thumbnail {
   color: #16a34a;
 }
