@@ -62,6 +62,15 @@
         "preview_tips": "多图：点击 / 滚轮切换，Shift+点击在新标签页打开原图。"
       }
     },
+    "twitter": {
+      "title": "Twitter / X",
+      "options": {
+        "auto_expand_sensitive": "自动展开敏感内容",
+        "auto_expand_sensitive_tips": "扫描推文时自动点击敏感内容展开按钮",
+        "like_on_download": "下载同时点赞",
+        "like_on_download_tips": "下载时自动点击推文点赞按钮"
+      }
+    },
     "history": {
       "title": "下载历史",
       "label": {
@@ -182,7 +191,7 @@
       "folder_template": "Monloader 子目录模板",
       "folder_template_tips": "相对图库根目录，可用 {artist}、{id}、{title} 等占位符；留空使用默认目录",
       "enable": "启用 Monloader 连接",
-      "enable_tips": "开启并填写服务地址与 API 令牌后，整部作品和从第 1 页开始的前 N 页交给 Monloader 下载；不需要填写 Monbooru 的地址和令牌。",
+      "enable_tips": "开启并填写服务地址与 API 令牌后，在未启用或未配置 Monbooru 直传时使用 Monloader 队列；与 Monbooru 直传至少启用一个。",
       "gallery_default": "使用 monbooru 默认图库"
     },
     "button": {
@@ -198,7 +207,7 @@
     "monbooru": {
       "title": "Monbooru 直传",
       "project": "monbooru/monbooru",
-      "tips": "直接上传图片到 Monbooru，用于指定页、非连续页和动图第一帧；只用 Monloader 时，这里的地址和令牌可以留空。",
+      "tips": "直接上传图片到 Monbooru；启用且完整配置后优先于 Monloader 队列。只使用 Monloader 时可关闭此项并留空地址和令牌。",
       "base_url": "Monbooru 地址",
       "base_url_tips": "支持本机或局域网地址，例如 http://127.0.0.1:8455",
       "token": "Monbooru API 令牌",
@@ -207,7 +216,9 @@
       "gallery_tips": "选择 Monbooru 直传使用的图库；留空则使用 monbooru 当前默认图库",
       "gallery_default": "使用 monbooru 默认图库",
       "folder_template": "Monbooru 子目录模板",
-      "folder_template_tips": "相对图库根目录，可用 {artist}、{id}、{title} 等占位符；留空使用默认目录"
+      "folder_template_tips": "相对图库根目录，可用 {artist}、{id}、{title} 等占位符；留空使用默认目录",
+      "enable": "启用 Monbooru 直传",
+      "enable_tips": "开启并填写地址与 API 令牌后优先使用直传；与 Monloader 连接至少启用一个。"
     }
   }
 }

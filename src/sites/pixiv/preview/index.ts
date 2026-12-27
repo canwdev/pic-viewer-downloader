@@ -1,6 +1,6 @@
 import { logger } from '@/lib/logger';
 import { previewSetting } from '@/lib/store/previewSetting';
-import { siteFeature, type PixivDownloadQuality } from '@/lib/store/siteFeature';
+import { pixivSetting, type PixivDownloadQuality } from '@/lib/store/pixivSetting';
 import { fetchBlob, getCachedBlob } from '@/lib/downloader/resourceCache';
 import { pixivApi } from '../api';
 import type { ArtworkPage, UgoiraMeta } from '../types';
@@ -656,7 +656,7 @@ export class PixivPreview {
         return;
       }
 
-      const quality = siteFeature.downloadQuality;
+      const quality = pixivSetting.downloadQuality;
       const qualityUrls = pages.map((page) => getPageUrl(page, quality));
 
       if (!this.isCurrent(token, illustId) || !this.image) return;

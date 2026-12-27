@@ -5,6 +5,7 @@ import { env } from '@/lib/env';
 import type { TemplateData } from '@/sites/base/downloadConfig';
 import SaveTo from './Panels/SaveTo.vue';
 import PixivPreview from './Panels/PixivPreview.vue';
+import Twitter from './Panels/Twitter.vue';
 import DownloadHistory from './Panels/DownloadHistory.vue';
 
 const props = defineProps<{
@@ -16,7 +17,7 @@ const emit = defineEmits<{
   (e: 'update:open', value: boolean): void;
 }>();
 
-type TabId = 'save' | 'preview' | 'history';
+type TabId = 'save' | 'preview' | 'twitter' | 'history';
 
 const dialogEl = ref<HTMLDialogElement>();
 const selected = ref<TabId>('save');
@@ -29,6 +30,9 @@ const tabs = computed<{ id: TabId; label: string }[]>(() => {
   ];
   if (env.isPixiv()) {
     list.push({ id: 'preview', label: t('setting.preview.title') });
+  }
+  if (env.isTwitter()) {
+    list.push({ id: 'twitter', label: t('setting.twitter.title') });
   }
   list.push({ id: 'history', label: t('setting.history.title') });
   return list;
@@ -103,6 +107,7 @@ onMounted(syncDialog);
         <section class="pdl-panel">
           <SaveTo v-if="selected === 'save'" :supported-template="supportedTemplate" />
           <PixivPreview v-else-if="selected === 'preview'" />
+          <Twitter v-else-if="selected === 'twitter'" />
           <DownloadHistory v-else-if="selected === 'history'" />
         </section>
       </div>

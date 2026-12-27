@@ -6,6 +6,7 @@ import type { TemplateData } from '@/sites/base/downloadConfig';
 import { t } from '@/lib/i18n';
 import { downloadSetting } from '@/lib/store/downloadSetting';
 import { PixivTagLocale, siteFeature } from '@/lib/store/siteFeature';
+import { pixivSetting } from '@/lib/store/pixivSetting';
 import { FilenameConflictAction } from '@/lib/downloader/fileSaveAdapters/fileSystemAccess';
 import { historyDb } from '@/lib/db';
 import { logger } from '@/lib/logger';
@@ -102,6 +103,31 @@ watch(
 
 <template>
   <div class="pdl-stack">
+    <section v-if="env.isPixiv()">
+      <h3>{{ t('setting.quality.title') }}</h3>
+      <div class="pdl-card">
+        <p>{{ t('setting.quality.options.quality_tips') }}</p>
+        <div class="pdl-radio-group">
+          <label>
+            <input v-model="pixivSetting.downloadQuality" type="radio" value="original" />
+            {{ t('setting.quality.options.original') }}
+          </label>
+          <label>
+            <input v-model="pixivSetting.downloadQuality" type="radio" value="regular" />
+            {{ t('setting.quality.options.regular') }}
+          </label>
+          <label>
+            <input v-model="pixivSetting.downloadQuality" type="radio" value="small" />
+            {{ t('setting.quality.options.small') }}
+          </label>
+          <label>
+            <input v-model="pixivSetting.downloadQuality" type="radio" value="thumb" />
+            {{ t('setting.quality.options.thumb') }}
+          </label>
+        </div>
+      </div>
+    </section>
+
     <section>
       <h3>{{ t('setting.save_to.label.destination') }}</h3>
       <div class="pdl-card">
@@ -275,30 +301,6 @@ watch(
         </div>
       </section>
 
-      <section v-if="env.isPixiv()">
-        <h3>{{ t('setting.quality.title') }}</h3>
-        <div class="pdl-card">
-          <p>{{ t('setting.quality.options.quality_tips') }}</p>
-          <div class="pdl-radio-group">
-            <label>
-              <input v-model="siteFeature.downloadQuality" type="radio" value="original" />
-              {{ t('setting.quality.options.original') }}
-            </label>
-            <label>
-              <input v-model="siteFeature.downloadQuality" type="radio" value="regular" />
-              {{ t('setting.quality.options.regular') }}
-            </label>
-            <label>
-              <input v-model="siteFeature.downloadQuality" type="radio" value="small" />
-              {{ t('setting.quality.options.small') }}
-            </label>
-            <label>
-              <input v-model="siteFeature.downloadQuality" type="radio" value="thumb" />
-              {{ t('setting.quality.options.thumb') }}
-            </label>
-          </div>
-        </div>
-      </section>
     </template>
 
     <Monloader v-else />

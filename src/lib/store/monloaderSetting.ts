@@ -2,6 +2,7 @@ import { reactive, watch } from 'vue';
 import { GM_getValue, GM_setValue } from '$';
 
 export type MonloaderSettingState = {
+  monbooruEnabled: boolean;
   monloaderEnabled: boolean;
   baseUrl: string;
   token: string;
@@ -16,6 +17,7 @@ export type MonloaderSettingState = {
 const STORAGE_KEY = 'pvd-monloader-setting';
 
 const defaultState: MonloaderSettingState = {
+  monbooruEnabled: true,
   monloaderEnabled: false,
   baseUrl: 'http://127.0.0.1:8456',
   token: '',
@@ -60,6 +62,7 @@ watch(
   monloaderSetting,
   () => {
     const snapshot: MonloaderSettingState = {
+      monbooruEnabled: monloaderSetting.monbooruEnabled,
       monloaderEnabled: monloaderSetting.monloaderEnabled,
       baseUrl: monloaderSetting.baseUrl,
       token: monloaderSetting.token,

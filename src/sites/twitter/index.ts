@@ -1,9 +1,12 @@
+import { watch } from 'vue';
 import { SiteInject } from '../base';
 import type { TemplateData } from '../base/downloadConfig';
 import { historyDb, type HistoryData } from '@/lib/db';
+import { logger } from '@/lib/logger';
 import { downloader } from '@/lib/downloader';
 import { downloadSetting } from '@/lib/store/downloadSetting';
 import { clientSetting } from '@/lib/store/clientSetting';
+import { twitterSetting } from '@/lib/store/twitterSetting';
 import { ThumbnailBtnType, ThumbnailButton } from '@/lib/components/Button/thumbnailButton';
 import {
   formatTwitterImage,
@@ -138,6 +141,7 @@ function extractTweetMetaFromElement(
 }
 
 function maybeRevealSensitive(article: HTMLElement) {
+  if (!twitterSetting.autoExpandSensitive) return;
   if (article.dataset.pdlSensitiveClicked === 'true') return;
 
   const button = article.querySelector<HTMLElement>(
@@ -147,6 +151,53 @@ function maybeRevealSensitive(article: HTMLElement) {
     article.dataset.pdlSensitiveClicked = 'true';
     button.click();
   }
+}
+
+const likeClickLocks = new Set<string>();
+
+function isLikeButton(button: HTMLButtonElement): boolean {
+  const testId = button.getAttribute('data-testid');
+  if (testId === 'unlike') return false;
+  if (button.getAttribute('aria-pressed') === 'true') return false;
+  if (testId === 'like') return true;
+  if (button.getAttribute('aria-pressed') !== 'false') return false;
+
+  const label = (button.getAttribute('aria-label') ?? '').trim();
+  if (!label) return false;
+  if (label.includes('已点赞') || label.includes('取消点赞')) return false;
+  if (label.endsWith('点赞')) return true;
+  return /(?:^|[\s.])like$/i.test(label);
+}
+
+function findLikeButton(root: ParentNode): HTMLButtonElement | null {
+  for (const button of root.querySelectorAll<HTMLButtonElement>('button')) {
+    if (isLikeButton(button)) return button;
+  }
+  return null;
+}
+
+function findLikeButtonForTweet(article: HTMLElement, tweetId: string): HTMLButtonElement | null {
+  if (getTweetIdFromArticle(article) !== tweetId) return null;
+
+  const group = findActionGroup(article);
+  if (group) {
+    const button = findLikeButton(group);
+    if (button) return button;
+  }
+  return findLikeButton(article);
+}
+
+function likeTweetFromDom(article: HTMLElement, tweetId: string): void {
+  if (likeClickLocks.has(tweetId)) return;
+
+  const button = findLikeButtonForTweet(article, tweetId);
+  if (!button) return;
+
+  // 防止连续下载同一推文的多个媒体时在状态更新前重复点击导致取消点赞。
+  likeClickLocks.add(tweetId);
+  window.setTimeout(() => likeClickLocks.delete(tweetId), 1500);
+  button.click();
+  logger.info('Liked tweet from DOM:', tweetId);
 }
 
 export class Twitter extends SiteInject {
@@ -174,6 +225,12 @@ export class Twitter extends SiteInject {
   public inject(): void {
     super.inject();
     this.scan();
+    watch(
+      () => twitterSetting.autoExpandSensitive,
+      (enabled) => {
+        if (enabled) this.scheduleScan();
+      }
+    );
     this.observer = new MutationObserver(() => this.scheduleScan());
     this.observer.observe(document.body, { childList: true, subtree: true });
   }
@@ -315,6 +372,14 @@ export class Twitter extends SiteInject {
     try {
       const meta = await this.resolveTarget(article, id, targetIdHint);
       if (!meta) return;
+
+      if (twitterSetting.likeOnDownload) {
+        try {
+          likeTweetFromDom(article, meta.id);
+        } catch (error) {
+          logger.warn('Failed to click like button:', error);
+        }
+      }
 
       const option = {
         ...downloadSetting,

@@ -18,11 +18,12 @@
 ## 下载路由
 
 - `saveDestination = local`：使用 `downloader.download()` 本地保存。
-- `saveDestination = monbooru`：始终使用 Monbooru 直传，不受 Monbooru 页面里的 Monloader 连接配置影响。
+- `saveDestination = monbooru`：使用 Monbooru 直传（需启用 Monbooru 直传；Twitter/X 不支持 Monloader 队列，不受 Monbooru 页面里的 Monloader 连接配置影响）。
 - 操作栏按钮下载当前推文的全部媒体；媒体右上角按钮下载对应的单个媒体；若网络响应尚未捕获，会主动调用 X 的 `TweetResultByRestId` GraphQL 兜底获取推文数据（仅作为捕获失败时的兜底，不依赖固定 query 完成正常流程）；仍失败时提示滚动或刷新后重试。图片在缺少捕获数据时回退为 DOM 提取。
 - 推文同时包含原推媒体与引用推媒体时，会弹窗选择下载原推还是引用推；只有引用推有媒体时自动下载引用推。
 - 视频仅从 `video/mp4` 变体中取最高码率。
-- 支持自动展开敏感内容，扫描推文时自动点击敏感内容展开按钮。
+- 支持自动展开敏感内容（Twitter/X 设置 tab 中开关，默认关闭；开启后扫描推文时自动点击敏感内容展开按钮）。
+- 支持下载同时点赞（Twitter/X 设置 tab 中开关，默认关闭；下载时在推文容器内查找未点赞按钮并点击）。
 - 除 `article` 推文外，还会为媒体列表项 `li/div[role="listitem"]` 注入媒体下载按钮。
 
 ## 开发与 CSP
@@ -33,7 +34,7 @@ X 站点的 Content-Security-Policy 不允许加载 `http://127.0.0.1:5173`，�
 
 - Twitter/X 下载或 Monbooru 直传成功后写入 `site=twitter` 历史，推文级下载记录整条，单媒体下载记录对应媒体索引。
 - 历史库按 `site:pid` 区分站点；X 站点设置弹窗仅展示 Twitter/X 历史，并按该站点导出 / 导入 / 清理。
-- X 站点设置弹窗隐藏 Pixiv 专用的“预览”Tab。
+- X 站点设置弹窗展示“保存至 / Twitter / X / 下载历史”，并隐藏 Pixiv 专用的“预览”Tab；“Twitter / X”Tab 提供“自动展开敏感内容”与“下载同时点赞”开关（均默认关闭）。
 
 ## 共存约定
 

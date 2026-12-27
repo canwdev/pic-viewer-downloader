@@ -26,7 +26,10 @@ import { clientSetting } from '@/lib/store/clientSetting';
 import { createHomeRecommendBtn } from './observerCB/createHomeRecommendBtn';
 import { PixivPreview } from './preview';
 import { enqueuePixivArtwork, isMonloaderEnabledAndConfigured } from './monloader';
-import { uploadPixivConfigsToMonbooru } from './monbooru';
+import {
+  isMonbooruDirectEnabledAndConfigured,
+  uploadPixivConfigsToMonbooru
+} from './monbooru';
 
 export class Pixiv extends SiteInject {
   private firstObserverCbRunFlag = true;
@@ -39,11 +42,11 @@ export class Pixiv extends SiteInject {
 
     downloadArtworkByMeta: async (meta, signal) => {
       if (downloadSetting.saveDestination === 'monbooru') {
-        if (isMonloaderEnabledAndConfigured()) {
-          await enqueuePixivArtwork(meta, signal);
-        } else {
+        if (!isMonloaderEnabledAndConfigured() || isMonbooruDirectEnabledAndConfigured()) {
           const downloadConfigs = this.getDownloadConfig(meta);
           await uploadPixivConfigsToMonbooru(meta, downloadConfigs, signal);
+        } else {
+          await enqueuePixivArtwork(meta, signal);
         }
       } else {
         const downloadConfigs = this.getDownloadConfig(meta);
@@ -486,7 +489,8 @@ export class Pixiv extends SiteInject {
         return;
       }
 
-      const useMonloader = isMonloaderEnabledAndConfigured();
+      const useMonloader =
+        !isMonbooruDirectEnabledAndConfigured() && isMonloaderEnabledAndConfigured();
 
       if (isUgoira) {
         if (useMonloader) {

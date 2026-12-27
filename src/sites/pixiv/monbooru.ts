@@ -1,8 +1,19 @@
 import type { DownloadConfig } from '@/lib/downloader';
 import { uploadConfigsToMonbooru } from '@/lib/monbooru/upload';
-import { monloaderSetting } from '@/lib/store/monloaderSetting';
+import {
+  monloaderSetting,
+  normalizeMonbooruBaseUrl
+} from '@/lib/store/monloaderSetting';
 import type { PixivMeta } from './parser';
 import { renderPixivFolderTemplate } from './monloader';
+
+export function isMonbooruDirectEnabledAndConfigured(): boolean {
+  return (
+    monloaderSetting.monbooruEnabled &&
+    !!normalizeMonbooruBaseUrl(monloaderSetting.monbooruBaseUrl) &&
+    !!monloaderSetting.monbooruToken.trim()
+  );
+}
 
 function buildTags(meta: PixivMeta): string[] {
   const tags = [...meta.tags];

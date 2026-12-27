@@ -30,6 +30,9 @@ export async function uploadConfigsToMonbooru(
   signal?: AbortSignal,
   onProgress?: (progress: number) => void
 ): Promise<void> {
+  if (!monloaderSetting.monbooruEnabled) {
+    throw new Error('请先在设置中启用 Monbooru 直传，或启用 Monloader 连接');
+  }
   const baseUrl = normalizeMonbooruBaseUrl(monloaderSetting.monbooruBaseUrl);
   if (!baseUrl) {
     throw new Error('请先在设置中填写 Monbooru 地址，或将保存至改为本地');
@@ -46,6 +49,7 @@ export async function uploadConfigsToMonbooru(
     const config = list[i];
     const sourceBlob = await fetchBlob(config.src, {
       signal,
+      headers: config.headers,
       onProgress: (progress) => {
         onProgress?.(((i + progress / 100) / list.length) * 100);
       }

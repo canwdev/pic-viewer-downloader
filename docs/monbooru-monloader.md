@@ -24,6 +24,7 @@
 
 | 字段 | 说明 |
 |---|---|
+| `monbooruEnabled` | 是否启用 Monbooru 直传，默认 `true` |
 | `monbooruBaseUrl` | Monbooru 直传地址 |
 | `monbooruToken` | Monbooru API token（`read`+`write`） |
 | `monbooruGallery` | Monbooru 直传图库；留空用默认图库 |
@@ -36,9 +37,9 @@
 
 - 地址支持不带协议输入，自动补 `http://`；支持局域网地址。
 - 目录模板支持 `{id}`、`{artist}`、`{artistID}`、`{title}`、`{tags}`、`{date}` / `{date(format)}`。
-- Monbooru 直传与 Monloader 连接可分别填写，两者互不依赖；只填写 Monloader 的地址与令牌也能使用。
+- Monbooru 直传与 Monloader 连接可分别填写，两者互不依赖；对应开关至少启用一个（UI 禁止取消最后一个已启用开关）。
 - 两者图库（`monbooruGallery` / `monloaderGallery`）与目录模板分别配置，互不影响。
-- 只有 `monloaderEnabled && baseUrl && token` 时才会使用 Monloader。
+- `monbooruEnabled && monbooruBaseUrl && monbooruToken` 三者齐全时优先使用 Monbooru 直传；仅当未走直传且 `monloaderEnabled && baseUrl && token` 三者齐全时才使用 Monloader 队列。
 
 ## 接口
 

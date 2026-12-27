@@ -20,7 +20,8 @@ import type {
   ValidatedArtworkGenerator,
   YieldArtwork
 } from '@/lib/components/Downloader/useBatchDownload';
-import { siteFeature, type PixivTagLocale } from '@/lib/store/siteFeature';
+import { type PixivTagLocale } from '@/lib/store/siteFeature';
+import { pixivSetting } from '@/lib/store/pixivSetting';
 
 interface PixivMetaBase<T extends string | string[]> extends MediaMeta<T> {
   userId: string;
@@ -157,7 +158,7 @@ export const pixivParser: PixivParser = {
     const src =
       illustType === IllustType.ugoira
         ? urls.original
-        : (urls[siteFeature.downloadQuality] ?? urls.original);
+        : (urls[pixivSetting.downloadQuality] ?? urls.original);
 
     const meta = {
       id,

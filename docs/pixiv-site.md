@@ -101,10 +101,10 @@ interface MediaMeta<T extends string | string[] = string> {
 - 两种模式：
   - 本地：`downloader.download()`。
   - Monbooru（`downloadSetting.saveDestination === 'monbooru'`，界面名 `Monbooru`）：
-    - 默认直传 `uploadPixivConfigsToMonbooru()`；
-    - 开启且完整配置 Monloader 时，整部作品和连续前 N 页走 `enqueuePixivArtwork()`（`max_items = N`）；
-    - 指定页/非连续页/动图第一帧直传；
-    - Monbooru 直传与 Monloader 连接可分别填写，只填其中一个也可使用。详见 `docs/save-to.md`。
+    - 启用且完整配置 Monbooru 直传时，优先走 `uploadPixivConfigsToMonbooru()`（整部作品、连续前 N 页、动图、批量均直传）；
+    - 未走直传且开启、完整配置 Monloader 时，整部作品和连续前 N 页走 `enqueuePixivArtwork()`（`max_items = N`）；
+    - 指定页/非连续页/动图第一帧直传（需 Monbooru 直传可用）；
+    - Monbooru 直传与 Monloader 连接可分别配置，开关至少启用一个；详见 `docs/save-to.md`。
 - 历史：`historyDb.add()`；整部写作品级，部分页写 `page`；动图首帧不写历史；设置弹窗仅展示 Pixiv 历史，并按站点导出 / 导入 / 清理。
 
 ### 页面注入与按钮
@@ -126,10 +126,13 @@ interface MediaMeta<T extends string | string[] = string> {
 
 ### 站点专属设置
 
-`siteFeature.ts` 当前保存 Pixiv 专属状态：
+`siteFeature.ts` 保存 Pixiv 专属的标签状态：
 
-- `downloadQuality`：`original | regular | small | thumb`
 - `tagLocale`：Pixiv 标签语言
+
+`pixivSetting.ts` 保存 Pixiv 下载画质：
+
+- `downloadQuality`：`original | regular | small | thumb`，默认 `regular`（1200px）；保存至面板顶部展示（仅 Pixiv），本地下载、预览与 Monbooru 直传共用；Monloader 队列由 Monloader/gallery-dl 拉取原图，不受此设置控制。
 
 `SaveTo.vue` 中这些 UI 通过 `env.isPixiv()` / 站点字段控制；新增站点时应：
 

@@ -7,14 +7,11 @@ export const enum PixivTagLocale {
   ENGLISH = 'en'
 }
 
-export type PixivDownloadQuality = 'original' | 'regular' | 'small' | 'thumb';
-
 type SiteFeatureState = {
-  downloadQuality: PixivDownloadQuality;
   tagLocale: PixivTagLocale | null;
 };
 
+
 export const siteFeature = createPersistedStore<SiteFeatureState>('pvd-site-state', {
-  downloadQuality: 'original',
   tagLocale: null
 });

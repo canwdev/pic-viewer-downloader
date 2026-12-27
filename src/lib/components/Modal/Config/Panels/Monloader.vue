@@ -32,6 +32,19 @@ const monloaderGalleryOptions = computed(() => {
   return Array.from(names);
 });
 
+const monbooruEnableLocked = computed(
+  () =>
+    monloaderSetting.monbooruEnabled &&
+    !(env.isPixiv() && monloaderSetting.monloaderEnabled)
+);
+
+const monloaderEnableLocked = computed(
+  () =>
+    env.isPixiv() &&
+    monloaderSetting.monloaderEnabled &&
+    !monloaderSetting.monbooruEnabled
+);
+
 const monbooruGalleryOptions = computed(() => {
   const names = new Set(monbooruGalleries.value.map((gallery) => gallery.name));
   const selected = monloaderSetting.monbooruGallery.trim();
@@ -41,6 +54,7 @@ const monbooruGalleryOptions = computed(() => {
 
 async function loadMonbooruGalleriesSilently() {
   if (
+    !monloaderSetting.monbooruEnabled ||
     !monloaderSetting.monbooruBaseUrl.trim() ||
     !monloaderSetting.monbooruToken.trim()
   ) {
@@ -154,6 +168,13 @@ onMounted(() => {
 });
 
 watch(
+  () => monloaderSetting.monbooruEnabled,
+  (enabled) => {
+    if (enabled) void loadMonbooruGalleriesSilently();
+  }
+);
+
+watch(
   () => monloaderSetting.monloaderEnabled,
   (enabled) => {
     if (enabled) void loadMonloaderGalleriesSilently();
@@ -179,71 +200,85 @@ onUnmounted(() => {
         >🔗 {{ t('monloader.monbooru.project') }}</a>
       </h3>
       <div class="pdl-card">
-        <small>{{ t('monloader.monbooru.tips') }}</small>
-
-        <label class="pdl-field">
-          <span>{{ t('monloader.monbooru.base_url') }}</span>
+        <label class="pdl-row">
+          <span class="pdl-row__text">
+            <span>{{ t('monloader.monbooru.enable') }}</span>
+            <small>{{ t('monloader.monbooru.enable_tips') }}</small>
+          </span>
           <input
-            v-model="monloaderSetting.monbooruBaseUrl"
-            class="pdl-input"
-            type="text"
-            inputmode="url"
-            placeholder="http://127.0.0.1:8455"
-            spellcheck="false"
+            v-model="monloaderSetting.monbooruEnabled"
+            type="checkbox"
+            :disabled="monbooruEnableLocked"
           />
-          <small>{{ t('monloader.monbooru.base_url_tips') }}</small>
         </label>
 
-        <label class="pdl-field">
-          <span>{{ t('monloader.monbooru.token') }}</span>
-          <div class="pdl-input-group">
+        <template v-if="monloaderSetting.monbooruEnabled">
+          <small>{{ t('monloader.monbooru.tips') }}</small>
+
+          <label class="pdl-field">
+            <span>{{ t('monloader.monbooru.base_url') }}</span>
             <input
-              v-model="monloaderSetting.monbooruToken"
-              type="password"
-              autocomplete="off"
+              v-model="monloaderSetting.monbooruBaseUrl"
+              class="pdl-input"
+              type="text"
+              inputmode="url"
+              placeholder="http://127.0.0.1:8455"
               spellcheck="false"
             />
-            <button
-              type="button"
-              class="pdl-button"
-              :disabled="monbooruTesting"
-              @click="testMonbooru"
-            >
-              🔌 {{ monbooruTesting ? t('monloader.button.testing') : t('monloader.button.test') }}
-            </button>
-          </div>
-          <small>{{ t('monloader.monbooru.token_tips') }}</small>
-        </label>
+            <small>{{ t('monloader.monbooru.base_url_tips') }}</small>
+          </label>
 
-        <small
-          v-if="monbooruStatusMessage"
-          :class="{ 'pdl-error': monbooruStatusIsError, 'pdl-success': !monbooruStatusIsError }"
-        >
-          {{ monbooruStatusMessage }}
-        </small>
+          <label class="pdl-field">
+            <span>{{ t('monloader.monbooru.token') }}</span>
+            <div class="pdl-input-group">
+              <input
+                v-model="monloaderSetting.monbooruToken"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button
+                type="button"
+                class="pdl-button"
+                :disabled="monbooruTesting"
+                @click="testMonbooru"
+              >
+                🔌 {{ monbooruTesting ? t('monloader.button.testing') : t('monloader.button.test') }}
+              </button>
+            </div>
+            <small>{{ t('monloader.monbooru.token_tips') }}</small>
+          </label>
 
-        <label class="pdl-field">
-          <span>{{ t('monloader.monbooru.gallery') }}</span>
-          <select v-model="monloaderSetting.monbooruGallery" class="pdl-input pdl-select">
-            <option value="">{{ t('monloader.monbooru.gallery_default') }}</option>
-            <option v-for="name in monbooruGalleryOptions" :key="name" :value="name">
-              {{ name }}
-            </option>
-          </select>
-          <small>{{ t('monloader.monbooru.gallery_tips') }}</small>
-        </label>
+          <small
+            v-if="monbooruStatusMessage"
+            :class="{ 'pdl-error': monbooruStatusIsError, 'pdl-success': !monbooruStatusIsError }"
+          >
+            {{ monbooruStatusMessage }}
+          </small>
 
-        <label class="pdl-field">
-          <span>{{ t('monloader.monbooru.folder_template') }}</span>
-          <input
-            v-model="monloaderSetting.monbooruFolderTemplate"
-            class="pdl-input"
-            type="text"
-            placeholder="pixiv/{artist}"
-            spellcheck="false"
-          />
-          <small>{{ t('monloader.monbooru.folder_template_tips') }}</small>
-        </label>
+          <label class="pdl-field">
+            <span>{{ t('monloader.monbooru.gallery') }}</span>
+            <select v-model="monloaderSetting.monbooruGallery" class="pdl-input pdl-select">
+              <option value="">{{ t('monloader.monbooru.gallery_default') }}</option>
+              <option v-for="name in monbooruGalleryOptions" :key="name" :value="name">
+                {{ name }}
+              </option>
+            </select>
+            <small>{{ t('monloader.monbooru.gallery_tips') }}</small>
+          </label>
+
+          <label class="pdl-field">
+            <span>{{ t('monloader.monbooru.folder_template') }}</span>
+            <input
+              v-model="monloaderSetting.monbooruFolderTemplate"
+              class="pdl-input"
+              type="text"
+              placeholder="pixiv/{artist}"
+              spellcheck="false"
+            />
+            <small>{{ t('monloader.monbooru.folder_template_tips') }}</small>
+          </label>
+        </template>
       </div>
     </section>
 
@@ -263,7 +298,11 @@ onUnmounted(() => {
             <span>{{ t('monloader.options.enable') }}</span>
             <small>{{ t('monloader.options.enable_tips') }}</small>
           </span>
-          <input v-model="monloaderSetting.monloaderEnabled" type="checkbox" />
+          <input
+            v-model="monloaderSetting.monloaderEnabled"
+            type="checkbox"
+            :disabled="monloaderEnableLocked"
+          />
         </label>
 
         <template v-if="monloaderSetting.monloaderEnabled">

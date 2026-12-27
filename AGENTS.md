@@ -19,7 +19,7 @@
   - 下载历史
 - “保存至选项”顶层只有 `本地` 与 `Monbooru` 两个选项；`downloadSetting.saveDestination` 的内部值为 `local` / `monbooru`。
 - 不保留旧版配置迁移（旧 localStorage 兼容逻辑已移除）。
-- Monbooru 模式下 **Monbooru 直传**（`POST /api/v1/images`）与 **Monloader 连接** 可分别填写，两者互不依赖，只填写 Monloader 的地址与令牌也可使用。Monloader 开关默认关闭，只有 `monloaderEnabled && baseUrl && token` 三者齐全时才使用 Monloader 队列。
+- Monbooru 模式下 **Monbooru 直传**（`POST /api/v1/images`）与 **Monloader 连接** 可分别填写，两者互不依赖；对应开关至少启用一个。Monbooru 直传开关默认开启，且 `monbooruEnabled && monbooruBaseUrl && monbooruToken` 三者齐全时**优先直传**；仅当未走直传且 `monloaderEnabled && baseUrl && token` 三者齐全时才使用 Monloader 队列。
 - Monbooru 直传与 Monloader 连接的图库、目录模板分别配置，互不影响。
 - API 令牌属于敏感信息，存于 `monloaderSetting`（优先 `GM_getValue/GM_setValue`，回退 localStorage）；不要把真实令牌写进源码、README 或文档。
 - 不恢复已删除功能：Ugoira 转换设置、按钮位置设置、Others、Feedback、Changelog、网站认证。

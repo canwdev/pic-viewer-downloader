@@ -102,11 +102,25 @@ function createAbortError() {
   return new DOMException('Aborted', 'AbortError');
 }
 
+const DEFAULT_REFERER = 'https://www.pixiv.net';
+
+function buildRequestHeaders(headers?: Record<string, string>): Record<string, string> {
+  const result: Record<string, string> = { referer: DEFAULT_REFERER };
+  if (!headers) return result;
+
+  for (const [key, value] of Object.entries(headers)) {
+    if (key.toLowerCase() === 'referer') delete result.referer;
+    result[key] = value;
+  }
+  return result;
+}
+
 function requestBlob(
   url: string,
   onProgress?: (progress: number) => void,
   signal?: AbortSignal,
-  timeout: number | null = DEFAULT_TIMEOUT
+  timeout: number | null = DEFAULT_TIMEOUT,
+  headers?: Record<string, string>
 ): Promise<Blob> {
   if (signal?.aborted) return Promise.reject(createAbortError());
 
@@ -118,9 +132,7 @@ function requestBlob(
       method: 'GET',
       responseType: 'blob',
       timeout: timeout ?? undefined,
-      headers: {
-        referer: 'https://www.pixiv.net'
-      },
+      headers: buildRequestHeaders(headers),
       onprogress(response) {
         if (response.total > 0) {
           onProgress?.(Math.floor((response.loaded / response.total) * 100));
@@ -194,6 +206,8 @@ export async function fetchBlob(
     signal?: AbortSignal;
     /** 超时时间，单位毫秒；传 null 表示不限制。默认 60 秒。 */
     timeout?: number | null;
+    /** 请求头（例如站点 Referer），覆盖默认的 Pixiv Referer。 */
+    headers?: Record<string, string>;
   } = {}
 ): Promise<Blob> {
   const { signal } = option;
@@ -218,7 +232,8 @@ export async function fetchBlob(
       url,
       (progress) => emitProgress(url, progress),
       signal,
-      timeout
+      timeout,
+      option.headers
     ).finally(() => {
       if (pending.get(url) === promise) pending.delete(url);
       progressListeners.delete(url);
