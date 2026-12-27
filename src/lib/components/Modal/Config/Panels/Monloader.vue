@@ -8,6 +8,7 @@ import {
   type MonbooruGallery
 } from '@/lib/monbooru/client';
 import {
+  DEFAULT_FOLDER_TEMPLATE,
   monloaderSetting,
   normalizeMonbooruBaseUrl,
   normalizeMonloaderBaseUrl
@@ -126,6 +127,14 @@ async function testMonbooru() {
   } finally {
     monbooruTesting.value = false;
   }
+}
+
+function resetMonbooruFolderTemplate() {
+  monloaderSetting.monbooruFolderTemplate = DEFAULT_FOLDER_TEMPLATE;
+}
+
+function resetMonloaderFolderTemplate() {
+  monloaderSetting.monloaderFolderTemplate = DEFAULT_FOLDER_TEMPLATE;
 }
 
 async function testConnection() {
@@ -269,13 +278,23 @@ onUnmounted(() => {
 
           <label class="pdl-field">
             <span>{{ t('monloader.monbooru.folder_template') }}</span>
-            <input
-              v-model="monloaderSetting.monbooruFolderTemplate"
-              class="pdl-input"
-              type="text"
-              placeholder="pixiv/{artist}"
-              spellcheck="false"
-            />
+            <div class="pdl-input-group">
+              <input
+                v-model="monloaderSetting.monbooruFolderTemplate"
+                class="pdl-input"
+                type="text"
+                placeholder="{platform}/{artist}"
+                spellcheck="false"
+              />
+              <button
+                type="button"
+                class="pdl-button"
+                :disabled="monloaderSetting.monbooruFolderTemplate === DEFAULT_FOLDER_TEMPLATE"
+                @click="resetMonbooruFolderTemplate"
+              >
+                ↩️ {{ t('setting.save_to.button.reset') }}
+              </button>
+            </div>
             <small>{{ t('monloader.monbooru.folder_template_tips') }}</small>
           </label>
         </template>
@@ -360,13 +379,23 @@ onUnmounted(() => {
 
           <label class="pdl-field">
             <span>{{ t('monloader.options.folder_template') }}</span>
-            <input
-              v-model="monloaderSetting.monloaderFolderTemplate"
-              class="pdl-input"
-              type="text"
-              placeholder="pixiv/{artist}"
-              spellcheck="false"
-            />
+            <div class="pdl-input-group">
+              <input
+                v-model="monloaderSetting.monloaderFolderTemplate"
+                class="pdl-input"
+                type="text"
+                placeholder="{platform}/{artist}"
+                spellcheck="false"
+              />
+              <button
+                type="button"
+                class="pdl-button"
+                :disabled="monloaderSetting.monloaderFolderTemplate === DEFAULT_FOLDER_TEMPLATE"
+                @click="resetMonloaderFolderTemplate"
+              >
+                ↩️ {{ t('setting.save_to.button.reset') }}
+              </button>
+            </div>
             <small>{{ t('monloader.options.folder_template_tips') }}</small>
           </label>
         </template>

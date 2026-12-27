@@ -10,12 +10,14 @@
 2. “保存至选项”：`本地` / `Monbooru`。
 3. `本地`：使用原有本地保存设置。`使用FileSystemAccess API` 在“保存位置”卡片内；取消勾选时隐藏该卡片其余 UI。
 4. `Monbooru`：渲染 `Monloader.vue`，两个区域可分别配置：
-   - **Monbooru 直传（上方）**：启用开关（默认开启）、地址、令牌（测试连接在输入框右侧）、图库下拉、子目录模板。
-   - **Monloader 连接（下方）**：启用开关（默认关闭）、地址、令牌（测试连接在输入框右侧）、图库下拉、子目录模板。
+   - **Monbooru 直传（上方）**：启用开关（默认开启）、地址、令牌（测试连接在输入框右侧）、图库下拉、子目录模板（默认 `{platform}/{artist}`，右侧带重置按钮）。
+   - **Monloader 连接（下方）**：启用开关（默认关闭）、地址、令牌（测试连接在输入框右侧）、图库下拉、子目录模板（默认 `{platform}/{artist}`，右侧带重置按钮）。
    - 两个区域的标题行左右布局，右侧分别为 Monbooru / Monloader 项目链接。
    - 两个启用开关至少保持一个开启：当另一项未启用时，最后一个已启用项的复选框禁用，不能取消勾选；Twitter/X 站点不提供 Monloader，因此不能关闭 Monbooru 直传。
 
 `downloadSetting.saveDestination` 内部值 `local` / `monbooru` 分别对应界面 `本地` / `Monbooru`。
+
+本地保存的默认目录模板同样为 `{platform}/{artist}`；`{platform}` 按当前站点解析为 `pixiv` / `twitter`，用户修改后的模板保持不变。
 
 ## 路由
 

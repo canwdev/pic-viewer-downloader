@@ -28,15 +28,15 @@
 | `monbooruBaseUrl` | Monbooru 直传地址 |
 | `monbooruToken` | Monbooru API token（`read`+`write`） |
 | `monbooruGallery` | Monbooru 直传图库；留空用默认图库 |
-| `monbooruFolderTemplate` | Monbooru 直传子目录模板 |
+| `monbooruFolderTemplate` | Monbooru 直传子目录模板，默认 `{platform}/{artist}` |
 | `monloaderEnabled` | 是否启用 Monloader 连接，默认 `false` |
 | `baseUrl` | Monloader 地址 |
 | `token` | Monloader API token（`read`+`write`） |
 | `monloaderGallery` | Monloader 图库；留空用默认图库 |
-| `monloaderFolderTemplate` | Monloader 子目录模板 |
+| `monloaderFolderTemplate` | Monloader 子目录模板，默认 `{platform}/{artist}` |
 
 - 地址支持不带协议输入，自动补 `http://`；支持局域网地址。
-- 目录模板支持 `{id}`、`{artist}`、`{artistID}`、`{title}`、`{tags}`、`{date}` / `{date(format)}`。
+- 目录模板支持 `{platform}`、`{id}`、`{artist}`、`{artistID}`、`{title}`、`{tags}`、`{date}` / `{date(format)}`；`{platform}` 按当前站点解析为 `pixiv` / `twitter`，用户修改后的模板原样保留。
 - Monbooru 直传与 Monloader 连接可分别填写，两者互不依赖；对应开关至少启用一个（UI 禁止取消最后一个已启用开关）。
 - 两者图库（`monbooruGallery` / `monloaderGallery`）与目录模板分别配置，互不影响。
 - `monbooruEnabled && monbooruBaseUrl && monbooruToken` 三者齐全时优先使用 Monbooru 直传；仅当未走直传且 `monloaderEnabled && baseUrl && token` 三者齐全时才使用 Monloader 队列。

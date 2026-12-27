@@ -110,14 +110,15 @@ describe('Twitter media capture', () => {
   });
 
   test('renders folder template', () => {
-    const folder = renderFolderTemplate('{artist}/{id}-{date(YYYY)}', {
+    const folder = renderFolderTemplate('{platform}/{artist}/{id}-{date(YYYY)}', {
       id: '123',
+      platform: 'twitter',
       artist: 'alice',
       artistID: '42',
       title: 'title',
       tags: ['a', 'b'],
       date: '2024-11-10T12:00:00.000Z'
     });
-    expect(folder).toBe('alice/123-2024');
+    expect(folder).toBe('twitter/alice/123-2024');
   });
 });

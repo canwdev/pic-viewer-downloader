@@ -211,7 +211,6 @@ export class Twitter extends SiteInject {
 
   constructor() {
     if (clientSetting.version === null) {
-      downloadSetting.setDirectoryTemplate('twitter/{artist}');
       downloadSetting.setFilenameTemplate('{artist}_{id}_{page}');
     }
     super();

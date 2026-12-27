@@ -12,7 +12,7 @@
 - `src/sites/twitter/index.ts`：继承 `SiteInject`，匹配推文 `article`（兼容旧版 `data-testid` 与新版 `data-engagement-action` DOM），在操作栏注入下载全部媒体的按钮，并在每个媒体右上角注入对应媒体的下载按钮。
 - `src/sites/twitter/network.ts`：监听 `fetch` 与 `XMLHttpRequest` 的 GraphQL 响应，并兼容链式接管已有的 `fetch`/`XHR` 与 `self.$R.tsr`；可与 `twitter-web-exporter` 同时运行。
 - `src/sites/twitter/capture.ts`：递归提取推文对象与媒体信息，维护 `tweetId -> TwitterTweetMeta` 缓存；支持新/旧推文结构与图片、视频最高码率。
-- `src/sites/twitter/downloadConfig.ts`：复用 `MediaDownloadConfig`，支持 `{id}`、`{artist}`、`{artistID}`、`{date}`、`{page}`、`{tags}`、`{title}` 模板。
+- `src/sites/twitter/downloadConfig.ts`：复用 `MediaDownloadConfig`，支持 `{platform}`、`{id}`、`{artist}`、`{artistID}`、`{date}`、`{page}`、`{tags}`、`{title}` 模板；Twitter/X 的 `{platform}` 为 `twitter`，默认目录模板 `{platform}/{artist}`。
 - `src/sites/twitter/monbooru.ts`：使用通用 `uploadConfigsToMonbooru()` 直传，`source=twitter`、`via=pic-viewer-downloader`。
 
 ## 下载路由

@@ -38,6 +38,7 @@ export class PixivDownloadConfig extends MediaDownloadConfig<string | string[]> 
   static get supportedTemplate() {
     return {
       [SupportedTemplate.ID]: '{id}',
+      [SupportedTemplate.PLATFORM]: '{platform}',
       [SupportedTemplate.ARTIST]: '{artist}',
       [SupportedTemplate.ARTISTID]: '{artistID}',
       [SupportedTemplate.DATE]: '{date} {date(YYYY-MM-DD)}',
@@ -59,6 +60,7 @@ export class PixivDownloadConfig extends MediaDownloadConfig<string | string[]> 
   ): typeof PixivDownloadConfig.supportedTemplate {
     return {
       id: this.id,
+      platform: 'pixiv',
       artist: this.normalizeString(this.artist) || this.userId,
       artistID: this.userId,
       date: this.createDate,

@@ -18,6 +18,7 @@ export class TwitterDownloadConfig extends MediaDownloadConfig<string[]> {
   static get supportedTemplate() {
     return {
       [SupportedTemplate.ID]: '{id}',
+      [SupportedTemplate.PLATFORM]: '{platform}',
       [SupportedTemplate.ARTIST]: '{artist}',
       [SupportedTemplate.ARTISTID]: '{artistID}',
       [SupportedTemplate.DATE]: '{date} {date(YYYY-MM-DD)}',
@@ -36,6 +37,7 @@ export class TwitterDownloadConfig extends MediaDownloadConfig<string[]> {
   protected getTemplateData(data: Partial<TemplateData> = {}): Partial<TemplateData> {
     return {
       id: this.id,
+      platform: 'twitter',
       artist: this.normalizeString(this.artist) || 'twitter',
       artistID: this.userId,
       date: this.createDate,

@@ -12,6 +12,7 @@ export async function uploadTwitterConfigsToMonbooru(
 ): Promise<void> {
   const folder = renderFolderTemplate(monloaderSetting.monbooruFolderTemplate, {
     id: meta.id,
+    platform: 'twitter',
     artist: meta.artist,
     artistID: meta.userId,
     title: meta.title,

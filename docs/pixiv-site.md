@@ -52,7 +52,7 @@ interface MediaMeta<T extends string | string[] = string> {
 
 `src/sites/base/downloadConfig.ts`：
 
-- 模板字段：`{id}`、`{artist}`、`{artistID}`、`{date}`、`{score}`、`{tags}`、`{title}`、`{page}`，支持 `{date(YYYY-MM-DD)}`。
+- 模板字段：`{platform}`、`{id}`、`{artist}`、`{artistID}`、`{date}`、`{score}`、`{tags}`、`{title}`、`{page}`，支持 `{date(YYYY-MM-DD)}`；Pixiv 的 `{platform}` 为 `pixiv`，默认目录模板 `{platform}/{artist}`。
 - 负责生成 `DownloadConfig`（`src/lib/downloader`）：`src`、`path`、`headers`、`timeout`、`onProgress`。
 - 可用 hooks：
   - `beforeFileSave(blob, config, signal)`：保存前转换/跳过。

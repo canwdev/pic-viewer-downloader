@@ -11,6 +11,7 @@ const MONLOADER_VIA = 'pic-viewer-downloader';
 export function renderPixivFolderTemplate(template: string, meta: PixivMeta): string {
   return renderFolderTemplate(template, {
     id: meta.id,
+    platform: 'pixiv',
     artist: meta.artist,
     artistID: meta.userId,
     title: meta.title,

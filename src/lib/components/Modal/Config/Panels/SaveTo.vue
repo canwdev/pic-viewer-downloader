@@ -68,11 +68,10 @@ async function resetFilename() {
 }
 
 function insertAtCursor(
-  inputRef: typeof directoryRef,
+  input: HTMLInputElement | undefined,
   model: typeof directory,
   template: string
 ) {
-  const input = inputRef.value;
   const start = input?.selectionStart ?? model.value.length;
   const end = input?.selectionEnd ?? model.value.length;
   model.value = model.value.slice(0, start) + template + model.value.slice(end);
@@ -82,6 +81,14 @@ function insertAtCursor(
     const pos = start + template.length;
     input?.setSelectionRange(pos, pos);
   });
+}
+
+function insertDirectoryTemplate(template: string) {
+  insertAtCursor(directoryRef.value, directory, template);
+}
+
+function insertFilenameTemplate(template: string) {
+  insertAtCursor(filenameRef.value, filename, template);
 }
 
 function applyDirectory() {
@@ -187,7 +194,8 @@ watch(
                 type="button"
                 class="pdl-chip"
                 :disabled="!downloadSetting.isSubpathSupported"
-                @click="insertAtCursor(directoryRef, directory, `{${template}}`)"
+                @mousedown.prevent
+                @click="insertDirectoryTemplate(`{${template}}`)"
               >
                 {{ description }}
               </button>
@@ -254,7 +262,8 @@ watch(
               :key="template"
               type="button"
               class="pdl-chip"
-              @click="insertAtCursor(filenameRef, filename, `{${template}}`)"
+              @mousedown.prevent
+              @click="insertFilenameTemplate(`{${template}}`)"
             >
               {{ description }}
             </button>

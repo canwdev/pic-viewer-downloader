@@ -3,6 +3,7 @@ import { replaceInvalidChar } from '@/lib/util';
 
 export type FolderTemplateData = {
   id: string;
+  platform: string;
   artist: string;
   artistID: string;
   title: string;
@@ -16,6 +17,7 @@ export function renderFolderTemplate(template: string, data: FolderTemplateData)
 
   const fields: Record<string, string> = {
     id: data.id,
+    platform: data.platform,
     artist: data.artist,
     artistID: data.artistID,
     title: data.title,
@@ -24,7 +26,7 @@ export function renderFolderTemplate(template: string, data: FolderTemplateData)
   };
 
   const rendered = value.replace(
-    /\{(id|artist|artistID|title|tags|date)(?:\(([^)]+)\))?\}/g,
+    /\{(id|platform|artist|artistID|title|tags|date)(?:\(([^)]+)\))?\}/g,
     (match, key: string, format?: string) => {
       if (!(key in fields)) return match;
       if (key === 'date' && format) {

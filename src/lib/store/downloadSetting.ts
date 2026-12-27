@@ -19,11 +19,14 @@ type DownloadSettingProto = ThisType<DownloadSettingState> & {
   setFilenameTemplate(template: string): string;
 };
 
+export const DEFAULT_DIRECTORY_TEMPLATE = '{platform}/{artist}';
+const LEGACY_FIXED_DIRECTORY_TEMPLATES = new Set(['pixiv/{artist}', 'twitter/{artist}']);
+
 export const downloadSetting = createPersistedStore<DownloadSettingState, DownloadSettingProto>(
   'pvd-download-setting',
   {
     saveDestination: 'local',
-    directoryTemplate: '',
+    directoryTemplate: DEFAULT_DIRECTORY_TEMPLATE,
     filenameTemplate: '{id}',
     useFileSystemAccessApi: false,
     filenameConflictAction: FilenameConflictAction.SKIP
@@ -56,3 +59,8 @@ export const downloadSetting = createPersistedStore<DownloadSettingState, Downlo
     }
   }
 );
+
+// 旧版固定站点名默认模板统一为 {platform}，用户自定义模板保持不变。
+if (LEGACY_FIXED_DIRECTORY_TEMPLATES.has(downloadSetting.directoryTemplate)) {
+  downloadSetting.directoryTemplate = DEFAULT_DIRECTORY_TEMPLATE;
+}

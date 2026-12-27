@@ -215,7 +215,6 @@ export class Pixiv extends SiteInject {
 
   constructor() {
     if (clientSetting.version === null) {
-      downloadSetting.setDirectoryTemplate('pixiv/{artist}');
       downloadSetting.setFilenameTemplate('{artist}_{title}_{id}_p{page}');
 
       siteFeature.$update((state) => {

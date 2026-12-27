@@ -7,6 +7,7 @@ import type { DownloadSettingState } from '@/lib/store/downloadSetting';
 
 export const enum SupportedTemplate {
   ID = 'id',
+  PLATFORM = 'platform',
   ARTIST = 'artist',
   ARTISTID = 'artistID',
   DATE = 'date',
@@ -105,7 +106,8 @@ export abstract class MediaDownloadConfig<T extends string | string[] = string> 
 
   #replaceTemplate(template: string, data: Partial<TemplateData>): string {
     const re = new RegExp(
-      `{(${SupportedTemplate.ARTIST}|` +
+      `{(${SupportedTemplate.PLATFORM}|` +
+        `${SupportedTemplate.ARTIST}|` +
         `${SupportedTemplate.ARTISTID}|` +
         `${SupportedTemplate.ID}|` +
         `${SupportedTemplate.PAGE}|` +

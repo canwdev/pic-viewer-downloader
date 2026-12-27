@@ -67,7 +67,19 @@ export function createPersistedStore<
   watch(
     state,
     () => {
-      window.localStorage.setItem(key, JSON.stringify(state));
+      const snapshot: LocalStorageState = {};
+      for (const field of Object.keys(initialValue)) {
+        const value = state[field];
+        if (JSON.stringify(value) !== JSON.stringify(initialValue[field])) {
+          snapshot[field] = value;
+        }
+      }
+
+      if (Object.keys(snapshot).length) {
+        window.localStorage.setItem(key, JSON.stringify(snapshot));
+      } else {
+        window.localStorage.removeItem(key);
+      }
     },
     { deep: true, flush: 'sync' }
   );
