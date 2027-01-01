@@ -237,7 +237,16 @@ export class Pixiv extends SiteInject {
 
     this.downloadArtwork = this.downloadArtwork.bind(this);
 
-    this.preview = new PixivPreview();
+    this.preview = new PixivPreview(({ id, page, isUgoira, animePreview }) => {
+      const option = isUgoira ? (animePreview ? {} : { firstFrameOnly: true }) : { page };
+
+      void this.downloadArtworkById(id, option).catch((error) => {
+        this.toast({
+          message: error instanceof Error ? error.message : String(error),
+          type: 'error'
+        });
+      });
+    });
     this.preview.start();
 
     new MutationObserver((records) => {

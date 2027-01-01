@@ -59,7 +59,7 @@
         "preview_delay_tips": "数值为 0 时立即显示",
         "preview_full_screen": "全屏预览",
         "scroll_lock_when_preview": "预览时阻止页面滚动",
-        "preview_tips": "多图：点击 / 滚轮切换，Shift+点击在新标签页打开原图。"
+        "preview_tips": "多图：点击 / 滚轮 / 方向键切换，Shift+点击在新标签页打开原图，按 D 或右 Ctrl 下载当前预览。"
       }
     },
     "twitter": {

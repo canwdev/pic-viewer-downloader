@@ -120,7 +120,7 @@ interface MediaMeta<T extends string | string[] = string> {
 
 ### 悬浮预览（`preview/`）
 
-- `PixivPreview` 处理鼠标悬停预览、多页切换、全屏、动图播放。
+- `PixivPreview` 处理鼠标悬停预览、多页切换、全屏、动图播放；预览可见时 `←`/`↑` 与 `→`/`↓` 切换上下页，按 `D` 或右 `Ctrl` 下载当前预览（多图按当前页，动图按整部或第一帧）。
 - 视觉样式通过 `style.css?inline` 注入 Shadow DOM。
 - `ugoira.ts`：`loadUgoiraFrames` / `extractUgoiraFrameBlobs` 负责流式解 ZIP 帧，下载器 MP4 转换复用该能力。
 

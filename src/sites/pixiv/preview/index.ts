@@ -123,6 +123,22 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+
+  return ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
+export interface PreviewDownloadRequest {
+  id: string;
+  /** 0-based 当前页码 */
+  page: number;
+  isUgoira: boolean;
+  /** 预览中是否正在播放动图（否则动图仅预览第一帧） */
+  animePreview: boolean;
+}
+
 function getArtworkId(link: HTMLAnchorElement): string | null {
   if (link.origin !== location.origin) return null;
 
@@ -184,6 +200,7 @@ export class PixivPreview {
   private player: UgoiraPlayer | null = null;
   private mediaKind: 'image' | 'ugoira' | null = null;
   private targetId = '';
+  private isUgoira = false;
   private page = 0;
   private pageIndexes = new Map<string, number>();
   private naturalWidth = 0;
@@ -224,7 +241,7 @@ export class PixivPreview {
     this.turnPage(event.deltaY);
   };
 
-  constructor() {
+  constructor(private readonly onDownload?: (request: PreviewDownloadRequest) => void) {
     this.handleMouseMove = this.handleMouseMove.bind(this);
     this.handleMouseOut = this.handleMouseOut.bind(this);
     this.handleHostClick = this.handleHostClick.bind(this);
@@ -232,6 +249,7 @@ export class PixivPreview {
     this.handleHostMouseLeave = this.handleHostMouseLeave.bind(this);
     this.handleMediaClick = this.handleMediaClick.bind(this);
     this.handleImageLoad = this.handleImageLoad.bind(this);
+    this.handleKeyDown = this.handleKeyDown.bind(this);
   }
 
   public start() {
@@ -241,6 +259,7 @@ export class PixivPreview {
     document.addEventListener('mousemove', this.handleMouseMove, { passive: true });
     document.addEventListener('mouseout', this.handleMouseOut, { passive: true });
     document.addEventListener('visibilitychange', this.handleVisibilityChange);
+    document.addEventListener('keydown', this.handleKeyDown, true);
   }
 
   public stop() {
@@ -250,6 +269,7 @@ export class PixivPreview {
     document.removeEventListener('mousemove', this.handleMouseMove);
     document.removeEventListener('mouseout', this.handleMouseOut);
     document.removeEventListener('visibilitychange', this.handleVisibilityChange);
+    document.removeEventListener('keydown', this.handleKeyDown, true);
 
     this.clearHoverTimer();
     this.close();
@@ -257,6 +277,44 @@ export class PixivPreview {
 
   private readonly handleVisibilityChange = () => {
     if (document.hidden) this.close();
+  };
+
+  private readonly handleKeyDown = (event: KeyboardEvent) => {
+    if (!this.visible || !this.targetId || !this.mediaKind) return;
+    if (event.repeat || event.isComposing) return;
+    if (isEditableTarget(event.target)) return;
+
+    const hasModifier = event.ctrlKey || event.metaKey || event.altKey;
+
+    if (!hasModifier) {
+      const delta =
+        event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+          ? -1
+          : event.key === 'ArrowRight' || event.key === 'ArrowDown'
+            ? 1
+            : 0;
+
+      if (delta) {
+        event.preventDefault();
+        event.stopPropagation();
+        this.turnPage(delta);
+        return;
+      }
+    }
+
+    const isD = event.key.toLowerCase() === 'd' && !hasModifier;
+    const isRightCtrl = event.code === 'ControlRight';
+    if (!isD && !isRightCtrl) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    this.onDownload?.({
+      id: this.targetId,
+      page: this.page,
+      isUgoira: this.isUgoira,
+      animePreview: this.mediaKind === 'ugoira'
+    });
   };
 
   private clearHoverTimer() {
@@ -361,6 +419,7 @@ export class PixivPreview {
     this.close();
 
     this.targetId = illustId;
+    this.isUgoira = isUgoira;
     this.mediaKind = isUgoira && previewSetting.enableAnimePreview ? 'ugoira' : 'image';
     this.page = this.pageIndexes.get(illustId) ?? 0;
     this.naturalWidth = 0;
@@ -645,7 +704,9 @@ export class PixivPreview {
       if (!this.isCurrent(token, illustId) || !this.image) return;
 
       // 卡片 DOM 判断可能失效：pages 里出现 _ugoiraN 时按动图处理。
-      if (pages.some((page) => /ugoira\d+/i.test(page.urls.original))) {
+      const isUgoira = pages.some((page) => /ugoira\d+/i.test(page.urls.original));
+      this.isUgoira = isUgoira;
+      if (isUgoira) {
         if (previewSetting.enableAnimePreview) {
           this.mediaKind = 'ugoira';
           await this.loadUgoira(illustId, token);
@@ -702,6 +763,7 @@ export class PixivPreview {
     // 与下载动图第一帧一致：直接使用第一帧的原图地址。
     const url = page.urls.original;
 
+    this.isUgoira = true;
     this.mediaKind = 'image';
     this.imageData = {
       quality: [url],
@@ -719,6 +781,7 @@ export class PixivPreview {
     if (!this.isCurrent(token, illustId) || !this.canvas) return;
     if (this.player || !data.width || !data.height) return;
 
+    this.isUgoira = true;
     this.naturalWidth = data.width;
     this.naturalHeight = data.height;
 
@@ -1077,6 +1140,7 @@ export class PixivPreview {
     this.imageData = null;
     this.mediaKind = null;
     this.targetId = '';
+    this.isUgoira = false;
 
     if (this.image) {
       this.image.removeEventListener('load', this.handleImageLoad);
